@@ -64,8 +64,8 @@ def objective_xgb(trial, X_train, X_test, y_train, y_test):
         "gamma": trial.suggest_uniform("gamma", 0, 0.5),
         "min_child_weight": trial.suggest_int("min_child_weight", 1, 10),
         "reg_alpha": trial.suggest_uniform("reg_alpha", 0, 1),
-        "eval_metric": "logloss",  # Changed to logloss for better probability calibration
-        "objective": "binary:logistic",  # Use binary logistic for better probability output
+        "eval_metric": "rmse",
+        "objective": "reg:squarederror",
     }
 
     model = XGBRegressor(**params, random_state=42)
@@ -136,7 +136,7 @@ def train_model(
     # Train model with best parameters
     best_params = study.best_params
     best_params.update(
-        {"eval_metric": "logloss", "objective": "binary:logistic", "random_state": 42}
+        {"eval_metric": "rmse", "objective": "reg:squarederror", "random_state": 42}
     )
 
     model = XGBRegressor(**best_params)
@@ -168,7 +168,7 @@ def train_model(
 # Example usage:
 if __name__ == "__main__":
     result = train_model(
-        data_path="../data/processed/stroke_data.csv",
+        data_path="../dados_processados/dataset_atualizado.csv",
         models_dir="../models",
         n_trials=50,
     )

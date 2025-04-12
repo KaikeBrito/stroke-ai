@@ -23,22 +23,27 @@ class DataPreprocessor:
 
     def fit(self, df: pd.DataFrame) -> "DataPreprocessor":
         """Fit preprocessing pipeline on training data."""
-        # Handle categorical variables
-        categorical_cols = ["work_type", "smoking_status"]
+        # Handle categorical variables - ADD gender to categorical columns
+        categorical_cols = [
+            "gender",
+            "work_type",
+            "smoking_status",
+        ]  # Added gender here
 
         # Make sure categorical columns exist and are properly formatted
         for col in categorical_cols:
             if col in df.columns:
                 df[col] = df[col].astype(str).str.strip().str.lower()
 
-        # Binary encoding for specific columns
-        if "gender" in df.columns:
-            df["gender"] = df["gender"].map({"male": 0, "female": 1})
+        # Binary encoding for specific columns - REMOVE gender from here
+        # if "gender" in df.columns:  # Remove this part
+        #     df["gender"] = df["gender"].map({"male": 0, "female": 1})
         if "ever_married" in df.columns:
-            df["ever_married"] = df["ever_married"].map({"no": 0, "yes": 1})
-        if "residence_type" in df.columns:
-            df["residence_type"] = df["residence_type"].map({"rural": 0, "urban": 1})
+            df["ever_married"] = df["ever_married"].map({"No": 0, "Yes": 1})
+        if "Residence_type" in df.columns:
+            df["Residence_type"] = df["Residence_type"].map({"Rural": 0, "Urban": 1})
 
+        # Rest of your code remains the same...
         # Create and fit encoder for categorical variables
         cat_cols_present = [col for col in categorical_cols if col in df.columns]
         if cat_cols_present:
@@ -67,21 +72,22 @@ class DataPreprocessor:
         # Make a copy to avoid modifying original data
         df_copy = df.copy()
 
-        # 1. Handle categorical variables
-        categorical_cols = ["work_type", "smoking_status"]
+        # 1. Handle categorical variables - ADD gender here
+        categorical_cols = ["gender", "work_type", "smoking_status"]  # Added gender
 
         # Format categorical columns
         for col in categorical_cols:
             if col in df_copy.columns:
                 df_copy[col] = df_copy[col].astype(str).str.strip().str.lower()
 
-        # 2. Handle binary encoding
+        # 2. Handle binary encoding - REMOVE gender from here
         binary_mappings = {
-            "gender": {"male": 0, "female": 1},
-            "ever_married": {"no": 0, "yes": 1},
-            "residence_type": {"rural": 0, "urban": 1},
+            # "gender": {"male": 0, "female": 1},  # Remove this line
+            "ever_married": {"No": 0, "Yes": 1},
+            "Residence_type": {"Rural": 0, "Urban": 1},
         }
 
+        # Rest of your code remains the same...
         for col, mapping in binary_mappings.items():
             if col in df_copy.columns:
                 # Normalizar a entrada (converter para minúsculas)
@@ -174,43 +180,92 @@ class DataPreprocessor:
         )
 
     def process_input_data(self, input_data: Dict[str, Any]) -> pd.DataFrame:
-        """Process a single input record (from API) into a DataFrame ready for prediction."""
+        """Process a single record (from API) into a DataFrame ready for prediction."""
         # Convert single record to DataFrame
         input_df = pd.DataFrame([input_data])
-
-        # Normalizar valores de entrada (converter strings para minúsculas)
-        for col in input_df.columns:
-            if input_df[col].dtype == object:
-                input_df[col] = input_df[col].str.lower()
-
-        # Implementar diagnóstico para depuração
-        print("=== Input Data Diagnostics ===")
-        print(f"Input data shape: {input_df.shape}")
-        print(f"Input columns: {input_df.columns.tolist()}")
-
-        if self.encoder:
-            cat_cols = ["work_type", "smoking_status"]
-            cat_cols_present = [col for col in cat_cols if col in input_df.columns]
-
-            if cat_cols_present:
-                print(f"Categorical columns found: {cat_cols_present}")
-                print(
-                    f"Categorical data sample: {input_df[cat_cols_present].iloc[0].to_dict()}"
-                )
-
-        try:
-            # Apply the same preprocessing pipeline
-            processed_df = self.transform(input_df)
-            print(f"Processed data shape: {processed_df.shape}")
-            print(f"Processed columns: {processed_df.columns.tolist()}")
-
-            return processed_df
-        except Exception as e:
-            print(f"Error in processing input data: {str(e)}")
-            # Em caso de erro, tentar uma abordagem alternativa mais simples
-            # para garantir que a API não falhe completamente
-            return self._fallback_processing(input_df)
-
+        
+        print(f"Input data before processing: {input_data}")
+        
+        # Make a copy to avoid modifying original data
+        df_copy = input_df.copy()
+        
+        # Normalizar todas as strings para minúsculo de forma consistente
+        string_cols = ["gender", "ever_married", "work_type", "Residence_type", "smoking_status"]
+        for col in string_cols:
+            if col in df_copy.columns and df_copy[col].dtype == object:
+                df_copy[col] = df_copy[col].astype(str).str.strip().str.lower()
+        
+        # 1. Handle binary encoding columns
+        binary_mappings = {
+            "ever_married": {"No": 0, "Yes": 1},  # Minúsculo aqui
+            "Residence_type": {"Rural": 0, "Urban": 1},  # Minúsculo aqui
+        }
+        
+        for col, mapping in binary_mappings.items():
+            if col in df_copy.columns:
+                # Apply mapping with handling for values not found
+                df_copy[col] = df_copy[col].map(mapping)
+                
+                # Handle unknown values
+                if df_copy[col].isna().any():
+                    most_common = 0 if pd.Series(mapping.values()).mean() < 0.5 else 1
+                    df_copy[col] = df_copy[col].fillna(most_common)
+        
+        # 2. Handle work_type column - ALTERADO PARA MINÚSCULO
+        if "work_type" in df_copy.columns:
+            work_type_val = df_copy["work_type"].iloc[0]
+            df_copy["work_type_children"] = 1 if work_type_val == "Children" else 0
+            df_copy["work_type_govt_job"] = 1 if work_type_val == "Govt_job" else 0
+            df_copy["work_type_never_worked"] = 1 if work_type_val == "Never_worked" else 0
+            df_copy["work_type_private"] = 1 if work_type_val == "Private" else 0
+            df_copy["work_type_self-employed"] = 1 if work_type_val == "Self-employed" else 0
+            # Remove original column
+            df_copy = df_copy.drop(columns=["work_type"])
+        
+        # 3. Handle smoking_status column
+        if "smoking_status" in df_copy.columns:
+            smoking_val = df_copy["smoking_status"].iloc[0]
+            df_copy["smoking_status_formerly smoked"] = 1 if smoking_val == "formerly smoked" else 0
+            df_copy["smoking_status_never smoked"] = 1 if smoking_val == "never smoked" else 0
+            df_copy["smoking_status_smokes"] = 1 if smoking_val == "smokes" else 0
+            df_copy["smoking_status_unknown"] = 1 if smoking_val == "unknown" else 0
+            # Remove original column
+            df_copy = df_copy.drop(columns=["smoking_status"])
+        
+        # 4. Handle gender column - ALTERADO PARA MINÚSCULO
+        if "gender" in df_copy.columns:
+            gender_val = df_copy["gender"].iloc[0]
+            df_copy["gender_female"] = 1 if gender_val == "Female" else 0
+            df_copy["gender_male"] = 1 if gender_val == "Male" else 0
+            df_copy["gender_other"] = 1 if gender_val == "Other" else 0
+            # Remove original column
+            df_copy = df_copy.drop(columns=["gender"])
+        
+        # 5. Handle numerical columns
+        numeric_cols = ["age", "avg_glucose_level", "bmi"]
+        num_cols_present = [col for col in numeric_cols if col in df_copy.columns]
+        
+        if num_cols_present and self.scaler:
+            # Ensure data is in correct format for scaling
+            df_copy[num_cols_present] = df_copy[num_cols_present].astype(float)
+            df_copy[num_cols_present] = self.scaler.transform(df_copy[num_cols_present])
+        
+        # 6. Ensure all feature columns are present in the correct order
+        if self.feature_columns:
+            # Create missing columns with zeros
+            for col in self.feature_columns:
+                if col not in df_copy.columns:
+                    df_copy[col] = 0
+            
+            # Reorder columns to match training data
+            df_copy = df_copy[self.feature_columns]
+        
+        # For debugging, print the processed columns
+        print("=== Processed Data Columns ===")
+        print(df_copy.columns.tolist())
+        print(f"Final shape: {df_copy.shape}")
+        
+        return df_copy
     def _fallback_processing(self, input_df: pd.DataFrame) -> pd.DataFrame:
         """Método alternativo de processamento em caso de falha no pipeline principal."""
         # Garantir que as colunas estejam no formato correto

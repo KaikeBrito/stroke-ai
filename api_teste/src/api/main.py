@@ -73,7 +73,7 @@ except Exception as e:
 
 # Definir modelo de request para predição
 class StrokeDataInput(BaseModel):
-    gender: str = Field(..., description="Gender: 'Male' or 'Female'")
+    gender: str = Field(..., description="Gender: 'Male', 'Female', or 'Other'")
     age: float = Field(..., description="Age in years")
     hypertension: int = Field(
         ..., description="0: No hypertension, 1: Has hypertension"
@@ -86,7 +86,7 @@ class StrokeDataInput(BaseModel):
         ...,
         description="Type of work: 'children', 'govt_job', 'never_worked', 'private', 'self-employed'",
     )
-    residence_type: str = Field(..., description="'Urban' or 'Rural'")
+    Residence_type: str = Field(..., description="'Urban' or 'Rural'")
     avg_glucose_level: float = Field(..., description="Average glucose level in blood")
     bmi: float = Field(..., description="Body Mass Index")
     smoking_status: str = Field(
@@ -94,7 +94,7 @@ class StrokeDataInput(BaseModel):
     )
 
     @validator(
-        "gender", "ever_married", "work_type", "residence_type", "smoking_status"
+        "gender", "ever_married", "work_type", "Residence_type", "smoking_status"
     )
     def normalize_string_fields(cls, v):
         if isinstance(v, str):
