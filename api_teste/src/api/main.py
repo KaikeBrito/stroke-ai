@@ -20,7 +20,7 @@ try:
     model = joblib.load("../api_teste/src/models/xgb_model.pkl")
 
     # Carregar componentes de pré-processamento
-    scaler = joblib.load("../api_teste/src/models/scaler.pkl")
+    scaler = joblib.load("../api_teste/src/models/numeric_scaler.pkl")
 
     # Tentar carregar o imputer com diferentes nomes possíveis
     try:
