@@ -1,200 +1,260 @@
-# src/api/main.py
-from fastapi import FastAPI, HTTPException, Request
+# app.py
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, validator
-from typing import Dict, Optional, List, Union
 import pandas as pd
 import numpy as np
 import joblib
-import sys
-import os
-from pathlib import Path
-import traceback
-import logging
+from typing import Optional
+import uvicorn
 
-# Configurar logging
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    handlers=[logging.StreamHandler(), logging.FileHandler("api.log")],
-)
-logger = logging.getLogger("stroke-api")
-
-# Importações relativas - ajustar conforme necessário
-try:
-    from src.data.preprocessing import DataPreprocessor
-    from src.models.predict import StrokePredictionModel
-except ImportError:
-    # Adicionar caminho do projeto ao path
-    current_file = Path(__file__).resolve()
-    project_root = current_file.parent.parent.parent
-    sys.path.append(str(project_root))
-
-    # Tentar importar novamente
-    from src.data.preprocessing import DataPreprocessor
-    from src.models.predict import StrokePredictionModel
-
-# Inicializar FastAPI app
+# Initialize FastAPI app
 app = FastAPI(
     title="Stroke Prediction API",
-    description="API for predicting stroke risk using XGBoost model",
+    description="API for predicting stroke risk based on patient data",
     version="1.0.0",
 )
 
-# Paths para os arquivos de modelo
-MODEL_DIR = "../api_teste/src/models"
-SCALER_PATH = os.path.join(MODEL_DIR, "scaler.pkl")
-ENCODER_PATH = os.path.join(MODEL_DIR, "encoder.pkl")
-FEATURE_COLUMNS_PATH = os.path.join(MODEL_DIR, "feature_columns.pkl")
-MODEL_PATH = os.path.join(MODEL_DIR, "xgb_model.pkl")
-
-# Verificar se os arquivos existem
-for path in [SCALER_PATH, ENCODER_PATH, FEATURE_COLUMNS_PATH, MODEL_PATH]:
-    if not os.path.exists(path):
-        logger.error(f"Arquivo não encontrado: {path}")
-
-# Carregar componentes de pré-processamento e modelo
+# Load the model and preprocessors
 try:
-    preprocessor = DataPreprocessor.load(
-        scaler_path=SCALER_PATH,
-        encoder_path=ENCODER_PATH,
-        feature_columns_path=FEATURE_COLUMNS_PATH,
-    )
-    logger.info("Preprocessor carregado com sucesso")
+    # Carregar o modelo principal
+    model = joblib.load("../api_teste/src/models/xgb_model.pkl")
 
-    prediction_model = StrokePredictionModel.load(model_path=MODEL_PATH)
-    logger.info("Modelo de predição carregado com sucesso")
+    # Carregar componentes de pré-processamento
+    scaler = joblib.load("../api_teste/src/models/scaler.pkl")
+
+    # Tentar carregar o imputer com diferentes nomes possíveis
+    try:
+        imputer = joblib.load("../api_teste/src/models/imputer_median_numeric.pkl")
+    except:
+        try:
+            imputer = joblib.load("../api_teste/src/models/numeric_imputer.pkl")
+        except:
+            print("Não foi possível carregar o imputer. Usando SimpleImputer padrão.")
+            from sklearn.impute import SimpleImputer
+
+            imputer = SimpleImputer(strategy="median")
+
+    # Tentar carregar o encoder com diferentes nomes possíveis
+    try:
+        encoder = joblib.load("../api_teste/src/models/onehot_encoder.pkl")
+    except:
+        try:
+            encoder = joblib.load("../api_teste/src/models/categorical_encoder.pkl")
+        except:
+            print("Não foi possível carregar o encoder. Usando OneHotEncoder padrão.")
+            from sklearn.preprocessing import OneHotEncoder
+
+            encoder = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
+
 except Exception as e:
-    logger.error(f"Erro ao carregar componentes: {str(e)}")
-    logger.error(traceback.format_exc())
-    # Não falhar completamente, permitir que a API inicie mesmo com erro
-    preprocessor = None
-    prediction_model = None
+    print(f"Erro ao carregar arquivos do modelo: {e}")
+    # A API ainda será iniciada, mas as previsões não funcionarão
 
 
-# Definir modelo de request para predição
-class StrokeDataInput(BaseModel):
-    gender: str = Field(..., description="Gender: 'Male', 'Female', or 'Other'")
-    age: float = Field(..., description="Age in years")
-    hypertension: int = Field(
-        ..., description="0: No hypertension, 1: Has hypertension"
-    )
-    heart_disease: int = Field(
-        ..., description="0: No heart disease, 1: Has heart disease"
-    )
-    ever_married: str = Field(..., description="'Yes' or 'No'")
-    work_type: str = Field(
-        ...,
-        description="Type of work: 'children', 'govt_job', 'never_worked', 'private', 'self-employed'",
-    )
-    Residence_type: str = Field(..., description="'Urban' or 'Rural'")
-    avg_glucose_level: float = Field(..., description="Average glucose level in blood")
-    bmi: float = Field(..., description="Body Mass Index")
-    smoking_status: str = Field(
-        ..., description="'formerly smoked', 'never smoked', 'smokes', or 'unknown'"
-    )
+# Define input data model
+class PatientData(BaseModel):
+    gender: str = Field(..., example="female")
+    age: float = Field(..., example=67.0)
+    hypertension: int = Field(..., example=0, ge=0, le=1)
+    heart_disease: int = Field(..., example=1, ge=0, le=1)
+    ever_married: str = Field(..., example="Yes")
+    work_type: str = Field(..., example="private")
+    Residence_type: str = Field(..., example="Urban")
+    avg_glucose_level: float = Field(..., example=228.69)
+    bmi: Optional[float] = Field(None, example=36.6)
+    smoking_status: str = Field(..., example="formerly smoked")
 
-    @validator(
-        "gender", "ever_married", "work_type", "Residence_type", "smoking_status"
-    )
-    def normalize_string_fields(cls, v):
-        if isinstance(v, str):
-            return v.lower().strip()
+    @validator("gender")
+    def validate_gender(cls, v):
+        allowed = ["male", "female", "other"]
+        if v.lower() not in allowed:
+            raise ValueError(f"gender must be one of {allowed}")
+        return v.lower()
+
+    @validator("ever_married")
+    def validate_ever_married(cls, v):
+        allowed = ["Yes", "No"]
+        if v not in allowed:
+            raise ValueError(f"ever_married must be one of {allowed}")
         return v
 
-    @validator("hypertension", "heart_disease")
-    def validate_binary_fields(cls, v):
-        if v not in [0, 1]:
-            raise ValueError(f"Binary field must be 0 or 1, got {v}")
+    @validator("work_type")
+    def validate_work_type(cls, v):
+        allowed = ["private", "self-employed", "govt_job", "children", "never_worked"]
+        if v.lower() not in [x.lower() for x in allowed]:
+            raise ValueError(f"work_type must be one of {allowed}")
+        return v.lower()
+
+    @validator("Residence_type")
+    def validate_residence_type(cls, v):
+        allowed = ["Urban", "Rural"]
+        if v not in allowed:
+            raise ValueError(f"Residence_type must be one of {allowed}")
         return v
 
+    @validator("smoking_status")
+    def validate_smoking_status(cls, v):
+        allowed = ["formerly smoked", "never smoked", "smokes", "unknown"]
+        if v.lower() not in [x.lower() for x in allowed]:
+            raise ValueError(f"smoking_status must be one of {allowed}")
+        return v.lower()
 
+
+# Define prediction response model
 class PredictionResponse(BaseModel):
     stroke_probability: float
     stroke_risk: str
     prediction: int
-    diagnostic_info: Optional[Dict] = None
 
 
-@app.get("/")
-def read_root():
-    return {
-        "message": "Welcome to the Stroke Prediction API",
-        "status": "operational" if preprocessor and prediction_model else "degraded",
-    }
+# Preprocess function
+def preprocess_data(patient_data: PatientData):
+    """Transform the input data to match the format expected by the model"""
+    # Convert to dataframe
+    data_dict = patient_data.dict()
+    df = pd.DataFrame([data_dict])
 
+    try:
+        # 1. Lidar com valores ausentes no BMI
+        if df["bmi"].isnull().any():
+            # Usando o imputer para preencher BMI faltante
+            df_for_imputation = df[["age", "avg_glucose_level", "bmi"]]
+            df["bmi"] = imputer.transform(df_for_imputation)[:, 2]  # índice 2 é o BMI
 
-@app.middleware("http")
-async def log_requests(request: Request, call_next):
-    """Middleware para registrar requisições e respostas."""
-    logger.info(f"Request: {request.method} {request.url.path}")
-    response = await call_next(request)
-    logger.info(f"Response status: {response.status_code}")
-    return response
+        # 2. Binary encoding para campos sim/não
+        df["ever_married"] = df["ever_married"].map({"No": 0, "Yes": 1})
+        df["Residence_type"] = df["Residence_type"].map({"Rural": 0, "Urban": 1})
+
+        # 3. Garantir que campos de texto estejam formatados corretamente
+        df["work_type"] = df["work_type"].str.strip().str.lower()
+        df["smoking_status"] = df["smoking_status"].str.strip().str.lower()
+        df["gender"] = df["gender"].str.strip().str.lower()
+
+        # 4. Lidar com features numéricas
+        numeric_cols = ["age", "avg_glucose_level", "bmi"]
+        binary_cols = [
+            "ever_married",
+            "Residence_type",
+            "hypertension",
+            "heart_disease",
+        ]
+
+        # 5. One-hot encode para campos categóricos
+        categorical_cols = ["gender", "work_type", "smoking_status"]
+
+        # Verificando se as colunas categóricas existem no DataFrame
+        missing_cols = [col for col in categorical_cols if col not in df.columns]
+        if missing_cols:
+            raise ValueError(f"Colunas ausentes no DataFrame: {missing_cols}")
+
+        try:
+            encoded_cats = encoder.transform(df[categorical_cols])
+            feature_names = encoder.get_feature_names_out(categorical_cols)
+            encoded_df = pd.DataFrame(
+                encoded_cats,
+                columns=feature_names,
+                index=df.index,
+            )
+        except Exception as e:
+            print(f"Erro durante one-hot encoding: {e}")
+            # Fallback para encoding manual caso falhe
+            encoded_dfs = []
+            for col in categorical_cols:
+                dummies = pd.get_dummies(df[col], prefix=col)
+                encoded_dfs.append(dummies)
+            encoded_df = pd.concat(encoded_dfs, axis=1)
+
+        # 6. Combinar todas as features processadas
+        df = pd.concat([df.drop(columns=categorical_cols), encoded_df], axis=1)
+
+        # 7. Escalar features numéricas
+        try:
+            df[numeric_cols] = scaler.transform(df[numeric_cols])
+        except Exception as e:
+            print(f"Erro durante a normalização: {e}")
+            # Em caso de erro, não escalar
+            pass
+
+        return df
+
+    except Exception as e:
+        print(f"Erro durante o pré-processamento: {e}")
+        raise
 
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict_stroke(data: StrokeDataInput):
-    if not preprocessor or not prediction_model:
-        raise HTTPException(
-            status_code=503,
-            detail="Service not fully operational. Check logs for details.",
-        )
-
+async def predict_stroke(patient_data: PatientData):
+    """
+    Predict stroke risk based on patient data
+    """
     try:
-        # Converter dados de entrada para dicionário
-        input_data = data.dict()
+        # Pré-processar dados
+        processed_data = preprocess_data(patient_data)
 
-        logger.info(f"Received prediction request: {input_data}")
+        # Verificar se há features faltando no modelo
+        print(f"Formato dos dados processados: {processed_data.shape}")
+        print(f"Colunas: {processed_data.columns.tolist()}")
 
-        # Diagnóstico inicial
-        diagnostic_info = {"input_data": input_data}
+        # Fazer previsão
+        prediction_reg = model.predict(processed_data)[0]
+        prediction_proba = 1 / (
+            1 + np.exp(-prediction_reg)
+        )  # Aplicar sigmoid para probabilidade
+        prediction_binary = int(prediction_proba >= 0.5)
 
-        # Processar dados de entrada
-        processed_data = preprocessor.process_input_data(input_data)
-
-        # Adicionar informações de diagnóstico
-        diagnostic_info["processed_shape"] = processed_data.shape
-        diagnostic_info["processed_columns"] = processed_data.columns.tolist()
-
-        # Fazer predição
-        probability = float(prediction_model.predict(processed_data)[0])
-        prediction = int(probability >= 0.5)
-
-        # Determinar categoria de risco
-        risk_category = (
-            "High" if probability >= 0.7 else "Medium" if probability >= 0.3 else "Low"
-        )
-
-        logger.info(f"Prediction result: {probability:.4f}, risk: {risk_category}")
+        # Determinar nível de risco
+        if prediction_proba < 0.2:
+            risk = "Baixo"
+        elif prediction_proba < 0.5:
+            risk = "Moderado"
+        elif prediction_proba < 0.7:
+            risk = "Alto"
+        else:
+            risk = "Muito Alto"
 
         return {
-            "stroke_probability": probability,
-            "stroke_risk": risk_category,
-            "prediction": prediction,
-            "diagnostic_info": diagnostic_info,
+            "stroke_probability": float(prediction_proba),
+            "stroke_risk": risk,
+            "prediction": prediction_binary,
         }
+
     except Exception as e:
-        logger.error(f"Prediction error: {str(e)}")
-        logger.error(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"Prediction error: {str(e)}")
+        import traceback
+
+        error_details = traceback.format_exc()
+        print(f"Erro detalhado: {error_details}")
+        raise HTTPException(status_code=500, detail=f"Erro na previsão: {str(e)}")
 
 
 @app.get("/health")
-def health_check():
-    """Endpoint para verificar a saúde da API."""
-    components_status = {
-        "preprocessor": preprocessor is not None,
-        "model": prediction_model is not None,
+async def health_check():
+    """Endpoint para verificar se a API está funcionando corretamente"""
+    try:
+        # Verificar se o modelo foi carregado
+        if model is None:
+            return {"status": "error", "message": "Modelo não carregado"}
+
+        return {
+            "status": "online",
+            "model_loaded": model is not None,
+            "preprocessors_loaded": {
+                "scaler": scaler is not None,
+                "imputer": imputer is not None,
+                "encoder": encoder is not None,
+            },
+        }
+    except Exception as e:
+        return {"status": "error", "message": str(e)}
+
+
+@app.get("/")
+async def root():
+    return {
+        "message": "Bem-vindo à API de Previsão de AVC. Use o endpoint /predict para obter previsões.",
+        "docs": "/docs",
+        "health": "/health",
     }
 
-    if all(components_status.values()):
-        return {"status": "healthy", "components": components_status}
-    else:
-        return {"status": "degraded", "components": components_status}
 
-
-# Exemplo de uso para testar a API
 if __name__ == "__main__":
-    import uvicorn
-
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
