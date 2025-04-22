@@ -17,7 +17,7 @@ app = FastAPI(
 # Load the model and preprocessors
 try:
     # Carregar o modelo principal
-    model = joblib.load("../api_teste/src/models/xgb_model.pkl")
+    model = joblib.load("../api_teste/src/models/xgb_model_melhorado.pkl")
 
     # Carregar componentes de pré-processamento
     scaler = joblib.load("../api_teste/src/models/numeric_scaler.pkl")
