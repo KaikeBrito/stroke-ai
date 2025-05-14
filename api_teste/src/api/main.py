@@ -1,4 +1,6 @@
 # app.py
+import os
+from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, validator
 import pandas as pd
@@ -7,51 +9,55 @@ import joblib
 from typing import Optional
 import uvicorn
 
-# Initialize FastAPI app
-app = FastAPI(
-    title="Stroke Prediction API",
-    description="API for predicting stroke risk based on patient data",
-    version="1.0.0",
-)
+# --- 1) Determinar diretório de modelos (local vs Docker) ---
+docker_model_dir = Path("/app/models")
+local_model_dir = Path(__file__).parent.parent / "models"
+MODEL_DIR = docker_model_dir if docker_model_dir.exists() else local_model_dir
 
-# Load the model and preprocessors
+# --- 2) Carregamento do modelo e pré-processadores ---
 try:
-    # Carregar o modelo principal
-    model = joblib.load("../api_teste/src/models/xgb_model_melhorado.pkl")
+    # Modelo principal
+    model = joblib.load(MODEL_DIR / "xgb_model.pkl")
+    # Escalonador
+    scaler = joblib.load(MODEL_DIR / "numeric_scaler.pkl")
 
-    # Carregar componentes de pré-processamento
-    scaler = joblib.load("../api_teste/src/models/numeric_scaler.pkl")
-
-    # Tentar carregar o imputer com diferentes nomes possíveis
+    # Imputer (tenta dois nomes e faz fallback)
     try:
-        imputer = joblib.load("../api_teste/src/models/imputer_median_numeric.pkl")
-    except:
+        imputer = joblib.load(MODEL_DIR / "imputer_median_numeric.pkl")
+    except FileNotFoundError:
         try:
-            imputer = joblib.load("../api_teste/src/models/numeric_imputer.pkl")
-        except:
-            print("Não foi possível carregar o imputer. Usando SimpleImputer padrão.")
+            imputer = joblib.load(MODEL_DIR / "numeric_imputer.pkl")
+        except FileNotFoundError:
+            print("Não carregou imputer, usando SimpleImputer padrão.")
             from sklearn.impute import SimpleImputer
 
             imputer = SimpleImputer(strategy="median")
 
-    # Tentar carregar o encoder com diferentes nomes possíveis
+    # Encoder (tenta dois nomes e faz fallback)
     try:
-        encoder = joblib.load("../api_teste/src/models/onehot_encoder.pkl")
-    except:
+        encoder = joblib.load(MODEL_DIR / "onehot_encoder.pkl")
+    except FileNotFoundError:
         try:
-            encoder = joblib.load("../api_teste/src/models/categorical_encoder.pkl")
-        except:
-            print("Não foi possível carregar o encoder. Usando OneHotEncoder padrão.")
+            encoder = joblib.load(MODEL_DIR / "categorical_encoder.pkl")
+        except FileNotFoundError:
+            print("Não carregou encoder, usando OneHotEncoder padrão.")
             from sklearn.preprocessing import OneHotEncoder
 
             encoder = OneHotEncoder(sparse_output=False, handle_unknown="ignore")
 
 except Exception as e:
     print(f"Erro ao carregar arquivos do modelo: {e}")
-    # A API ainda será iniciada, mas as previsões não funcionarão
+    model = scaler = imputer = encoder = None  # garante que existam as variáveis
+
+# --- 3) Inicializa o FastAPI ---
+app = FastAPI(
+    title="Stroke Prediction API",
+    description="API for predicting stroke risk based on patient data",
+    version="1.0.0",
+)
 
 
-# Define input data model
+# --- 4) Schema de entrada e validações ---
 class PatientData(BaseModel):
     gender: str = Field(..., example="female")
     age: float = Field(..., example=67.0)
@@ -100,161 +106,98 @@ class PatientData(BaseModel):
         return v.lower()
 
 
-# Define prediction response model
 class PredictionResponse(BaseModel):
     stroke_probability: float
     stroke_risk: str
     prediction: int
 
 
-# Preprocess function
-def preprocess_data(patient_data: PatientData):
-    """Transform the input data to match the format expected by the model"""
-    # Convert to dataframe
+# --- 5) Função de pré-processamento ---
+def preprocess_data(patient_data: PatientData) -> pd.DataFrame:
     data_dict = patient_data.dict()
     df = pd.DataFrame([data_dict])
 
-    try:
-        # 1. Lidar com valores ausentes no BMI
-        if df["bmi"].isnull().any():
-            # Usando o imputer para preencher BMI faltante
-            df_for_imputation = df[["age", "avg_glucose_level", "bmi"]]
-            df["bmi"] = imputer.transform(df_for_imputation)[:, 2]  # índice 2 é o BMI
+    # 1. Preenchimento de BMI
+    if df["bmi"].isnull().any():
+        df_for_imp = df[["age", "avg_glucose_level", "bmi"]]
+        df["bmi"] = imputer.transform(df_for_imp)[:, 2]
 
-        # 2. Binary encoding para campos sim/não
-        df["ever_married"] = df["ever_married"].map({"No": 0, "Yes": 1})
-        df["Residence_type"] = df["Residence_type"].map({"Rural": 0, "Urban": 1})
+    # 2. Binary encoding
+    df["ever_married"] = df["ever_married"].map({"No": 0, "Yes": 1})
+    df["Residence_type"] = df["Residence_type"].map({"Rural": 0, "Urban": 1})
 
-        # 3. Garantir que campos de texto estejam formatados corretamente
-        df["work_type"] = df["work_type"].str.strip().str.lower()
-        df["smoking_status"] = df["smoking_status"].str.strip().str.lower()
-        df["gender"] = df["gender"].str.strip().str.lower()
+    # 3. Limpeza de strings
+    df["work_type"] = df["work_type"].str.strip().str.lower()
+    df["smoking_status"] = df["smoking_status"].str.strip().str.lower()
+    df["gender"] = df["gender"].str.strip().str.lower()
 
-        # 4. Lidar com features numéricas
-        numeric_cols = ["age", "avg_glucose_level", "bmi"]
-        binary_cols = [
-            "ever_married",
-            "Residence_type",
-            "hypertension",
-            "heart_disease",
-        ]
+    # 4–5. One-hot para variáveis categóricas
+    categorical_cols = ["gender", "work_type", "smoking_status"]
+    encoded_cats = encoder.transform(df[categorical_cols])
+    feature_names = encoder.get_feature_names_out(categorical_cols)
+    encoded_df = pd.DataFrame(encoded_cats, columns=feature_names, index=df.index)
 
-        # 5. One-hot encode para campos categóricos
-        categorical_cols = ["gender", "work_type", "smoking_status"]
+    # 6. Concatenar tudo
+    df = pd.concat([df.drop(columns=categorical_cols), encoded_df], axis=1)
 
-        # Verificando se as colunas categóricas existem no DataFrame
-        missing_cols = [col for col in categorical_cols if col not in df.columns]
-        if missing_cols:
-            raise ValueError(f"Colunas ausentes no DataFrame: {missing_cols}")
+    # 7. Escalonar numéricas
+    numeric_cols = ["age", "avg_glucose_level", "bmi"]
+    df[numeric_cols] = scaler.transform(df[numeric_cols])
 
-        try:
-            encoded_cats = encoder.transform(df[categorical_cols])
-            feature_names = encoder.get_feature_names_out(categorical_cols)
-            encoded_df = pd.DataFrame(
-                encoded_cats,
-                columns=feature_names,
-                index=df.index,
-            )
-        except Exception as e:
-            print(f"Erro durante one-hot encoding: {e}")
-            # Fallback para encoding manual caso falhe
-            encoded_dfs = []
-            for col in categorical_cols:
-                dummies = pd.get_dummies(df[col], prefix=col)
-                encoded_dfs.append(dummies)
-            encoded_df = pd.concat(encoded_dfs, axis=1)
-
-        # 6. Combinar todas as features processadas
-        df = pd.concat([df.drop(columns=categorical_cols), encoded_df], axis=1)
-
-        # 7. Escalar features numéricas
-        try:
-            df[numeric_cols] = scaler.transform(df[numeric_cols])
-        except Exception as e:
-            print(f"Erro durante a normalização: {e}")
-            # Em caso de erro, não escalar
-            pass
-
-        return df
-
-    except Exception as e:
-        print(f"Erro durante o pré-processamento: {e}")
-        raise
+    return df
 
 
+# --- 6) Endpoints ---
 @app.post("/predict", response_model=PredictionResponse)
 async def predict_stroke(patient_data: PatientData):
-    """
-    Predict stroke risk based on patient data
-    """
+    if model is None:
+        raise HTTPException(status_code=500, detail="Modelo não carregado")
+
     try:
-        # Pré-processar dados
-        processed_data = preprocess_data(patient_data)
+        df_proc = preprocess_data(patient_data)
+        reg = model.predict(df_proc)[0]
+        proba = 1 / (1 + np.exp(-reg))
+        binary = int(proba >= 0.5)
 
-        # Verificar se há features faltando no modelo
-        print(f"Formato dos dados processados: {processed_data.shape}")
-        print(f"Colunas: {processed_data.columns.tolist()}")
-
-        # Fazer previsão
-        prediction_reg = model.predict(processed_data)[0]
-        prediction_proba = 1 / (
-            1 + np.exp(-prediction_reg)
-        )  # Aplicar sigmoid para probabilidade
-        prediction_binary = int(prediction_proba >= 0.5)
-
-        # Determinar nível de risco
-        if prediction_proba < 0.2:
+        if proba < 0.3:
             risk = "Baixo"
-        elif prediction_proba < 0.5:
+        elif proba < 0.7:
             risk = "Moderado"
-        elif prediction_proba < 0.7:
-            risk = "Alto"
         else:
-            risk = "Muito Alto"
+            risk = "Alto"
 
         return {
-            "stroke_probability": float(prediction_proba),
+            "stroke_probability": float(proba),
             "stroke_risk": risk,
-            "prediction": prediction_binary,
+            "prediction": binary,
         }
 
     except Exception as e:
-        import traceback
-
-        error_details = traceback.format_exc()
-        print(f"Erro detalhado: {error_details}")
-        raise HTTPException(status_code=500, detail=f"Erro na previsão: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Erro na previsão: {e}")
 
 
 @app.get("/health")
 async def health_check():
-    """Endpoint para verificar se a API está funcionando corretamente"""
-    try:
-        # Verificar se o modelo foi carregado
-        if model is None:
-            return {"status": "error", "message": "Modelo não carregado"}
-
-        return {
-            "status": "online",
-            "model_loaded": model is not None,
-            "preprocessors_loaded": {
-                "scaler": scaler is not None,
-                "imputer": imputer is not None,
-                "encoder": encoder is not None,
-            },
-        }
-    except Exception as e:
-        return {"status": "error", "message": str(e)}
+    return {
+        "status": "online" if model is not None else "error",
+        "model_loaded": model is not None,
+        "preprocessors_loaded": {
+            "scaler": scaler is not None,
+            "imputer": imputer is not None,
+            "encoder": encoder is not None,
+        },
+    }
 
 
 @app.get("/")
 async def root():
     return {
-        "message": "Bem-vindo à API de Previsão de AVC. Use o endpoint /predict para obter previsões.",
+        "message": "Bem‑vindo à Stroke Prediction API",
         "docs": "/docs",
         "health": "/health",
     }
 
 
+# --- 7) Rodar localmente ---
 if __name__ == "__main__":
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
