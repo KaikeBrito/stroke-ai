@@ -17,7 +17,7 @@ MODEL_DIR = docker_model_dir if docker_model_dir.exists() else local_model_dir
 # --- 2) Carregamento do modelo e pré-processadores ---
 try:
     # Modelo principal
-    model = joblib.load(MODEL_DIR / "xgb_model.pkl")
+    model = joblib.load(MODEL_DIR / "xgb_model_precision_best.pkl")
     # Escalonador
     scaler = joblib.load(MODEL_DIR / "numeric_scaler.pkl")
 
@@ -159,7 +159,7 @@ async def predict_stroke(patient_data: PatientData):
         proba = 1 / (1 + np.exp(-reg))
         binary = int(proba >= 0.5)
 
-        if proba < 0.3:
+        if proba < 0.4:
             risk = "Baixo"
         elif proba < 0.7:
             risk = "Moderado"
