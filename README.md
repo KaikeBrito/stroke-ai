@@ -25,28 +25,54 @@ Nosso objetivo é traduzir o processo de tomada de decisão médica em um fluxo 
 ## 🗂 Estrutura do Repositório
 
 ```text
-├── notebooks/                         # Notebooks de análise exploratória e pré-processamento
-│   ├── 01_correlação_vif_pca.ipynb    # Correlação, VIF e PCA passo a passo
-│   └── 02_modelagem_comparativa.ipynb # Testes iniciais com RF, XGB e Regressão Logística
-├── data/                              # Diretório de datasets (versões brutas e processadas)
-│   ├── raw/                           # Dados originais recebidos
-│   └── processed/                     # Dados após limpeza e transformação
-├── models/                            # Artefatos de modelagem e pré-processamento
-│   ├── xgb_model.pkl                  # Modelo XGBoost treinado (melhor desempenho)
-│   ├── rf_model.pkl                   # Modelo Random Forest (baseline)
-│   ├── logreg_model.pkl               # Regressão Logística
-│   ├── imputer.pkl                    # Imputer para BMI e demais faltantes
-│   ├── numeric_scaler.pkl             # Scaler para features numéricas
-│   └── onehot_encoder.pkl             # Encoder para variáveis categóricas
-├── app/                               # API de predição com FastAPI
-│   └── app.py                         # Lógica de carregamento, pré-processamento e endpoints
-├── tests/                             # Testes unitários e de integração
-│   ├── test_client.py                 # Testes via TestClient e requests
-│   └── test_app.py                    # Testes de validação de lógica e erros
-├── docker-compose.yml                 # Orquestração Docker para API e dependências
-├── requirements.txt                   # Dependências Python pinadas
-├── README.md                          # Documentação principal (você está aqui)
-└── LICENSE                            # Licença MIT
+PROJETO-FINAL-IA
+│
+├── api_teste/
+│   └── .pytest_cache/              # Cache de testes
+│
+├── src/
+│   └── api/
+│       ├── __init__.py
+│       ├── main.py                 # Código principal da API FastAPI
+│       ├── test_api.py             # Testes da API
+│       ├── test_unitario.py        # Testes unitários
+│       ├── tempCodeRunnerFile.py   # Arquivo temporário do VSCode
+│       └── models/                 # Modelos e esquemas
+│
+├── dados/
+│   ├── full_data.csv
+│   ├── full_dataset.csv
+│   ├── full_filled_data.csv
+│   ├── PlanilhaNova.csv
+│   └── stroke_prediction_dataset.csv
+│
+├── dados_processados/
+│   ├── dataset_atualizado.csv
+│   ├── dataset_overfitting_atualizado_big_data.csv
+│   ├── dataset_overfitting_atualizado_full_data.csv
+│   ├── dataset_overfitting_atualizado.csv
+│   └── planilha_tratada.csv
+│
+├── modelagem_dataset/
+│   ├── analiseDados.ipynb
+│   ├── analiseDadosNovaDataset.ipynb
+│   ├── analiseDadosOverfitting.ipynb
+│   └── ModeloRegressaoLogistica.ipynb
+│
+├── random_forest/
+│   ├── ModeloRandomForest_prototipo.ipynb
+│   └── ModeloRandomForestDefinitivo.ipynb
+│
+├── Xgboost/
+│   ├── ModeloXGBoostRegression.ipynb
+│   └── ModeloXGBoostRegressionNor.ipynb
+│
+├── .dockerignore
+├── docker-compose.yml
+├── Dockerfile
+├── README.md
+├── requirements.txt
+└── tempCodeRunnerFile.py
 ```
 
 ---
@@ -137,9 +163,8 @@ Contribuições são bem-vindas! Siga estes passos:
 ---
 
 ## 📝 Licença
-
-Este projeto está licenciado sob a **MIT License**. Consulte o arquivo `LICENSE` para mais detalhes.
-
+📫 Contato
+Desenvolvido por Kaike!
 ---
 
 > Desenvolvido com ❤️ para apoiar profissionais de saúde na prevenção de AVC.
