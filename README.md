@@ -163,7 +163,6 @@ Contribuições são bem-vindas! Siga estes passos:
 ---
 
 ## 📝 Licença
-📫 Contato
 Desenvolvido por Kaike!
 ---
 
