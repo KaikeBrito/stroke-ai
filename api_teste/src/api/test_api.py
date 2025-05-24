@@ -1,17 +1,25 @@
 # test_client.py
+from fastapi.testclient import TestClient
 import requests
 import json
 
-# URL base da API (modifique se necessário)
+import main as app  # aponta para app.py
+
+client = TestClient(app.app)
+
 BASE_URL = "http://localhost:8000"
 
 def test_health():
-    """Testar o endpoint de verificação de saúde da API"""
-    response = requests.get(f"{BASE_URL}/health")
-    print("=== Verificação de Saúde ===")
-    print(f"Status: {response.status_code}")
-    print(json.dumps(response.json(), indent=2))
-    print()
+    """Testa o endpoint /health via TestClient"""
+    response = client.get("/health")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "online"
+    assert data["model_loaded"] is True
+    assert data["preprocessors_loaded"]["scaler"] is True
+    assert data["preprocessors_loaded"]["imputer"] is True
+    assert data["preprocessors_loaded"]["encoder"] is True
+
 
 def test_prediction():
     """Testar o endpoint de previsão com um exemplo"""
@@ -26,19 +34,16 @@ def test_prediction():
         "Residence_type": "Urban",
         "avg_glucose_level": 228.69,
         "bmi": 36.6,
-        "smoking_status": "formerly smoked"
+        "smoking_status": "formerly smoked",
     }
-    
+
     # Fazer requisição de previsão
     print("=== Teste de Previsão ===")
     print(f"Enviando dados: {json.dumps(test_data, indent=2)}")
-    
+
     try:
-        response = requests.post(
-            f"{BASE_URL}/predict", 
-            json=test_data
-        )
-        
+        response = requests.post(f"{BASE_URL}/predict", json=test_data)
+
         # Imprimir resultados
         if response.status_code == 200:
             result = response.json()
@@ -52,6 +57,7 @@ def test_prediction():
     except Exception as e:
         print(f"\nErro ao conectar à API: {str(e)}")
 
+
 def test_missing_bmi():
     """Testar o endpoint de previsão com BMI ausente"""
     test_data = {
@@ -64,18 +70,15 @@ def test_missing_bmi():
         "Residence_type": "Rural",
         "avg_glucose_level": 105.92,
         "bmi": None,  # BMI ausente
-        "smoking_status": "smokes"
+        "smoking_status": "smokes",
     }
-    
+
     print("\n=== Teste com BMI Ausente ===")
     print(f"Enviando dados: {json.dumps(test_data, indent=2)}")
-    
+
     try:
-        response = requests.post(
-            f"{BASE_URL}/predict", 
-            json=test_data
-        )
-        
+        response = requests.post(f"{BASE_URL}/predict", json=test_data)
+
         if response.status_code == 200:
             result = response.json()
             print("\nPrevisão bem-sucedida!")
@@ -87,6 +90,7 @@ def test_missing_bmi():
             print(response.text)
     except Exception as e:
         print(f"\nErro ao conectar à API: {str(e)}")
+
 
 if __name__ == "__main__":
     print("Testando a API de Previsão de AVC...")

@@ -159,10 +159,10 @@ async def predict_stroke(patient_data: PatientData):
         proba = 1 / (1 + np.exp(-reg))
         binary = int(proba >= 0.5)
 
-        if proba < 0.4:
+        if proba < 0.5:
             risk = "Baixo"
-        elif proba < 0.7:
-            risk = "Moderado"
+        elif proba > 0.5:
+            risk = "Alto"
         else:
             risk = "Alto"
 

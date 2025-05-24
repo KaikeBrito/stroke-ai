@@ -17,6 +17,6 @@ services:
 
     # Variáveis de ambiente (você pode movê-las para um .env)
     environment:
-      - MODEL_PATH=/app/models/xgb_model.pkl
+      - MODEL_PATH=/app/models/xgb_model_precision_best.pkl
       - LOG_PATH=/app/api.log
       - PORT=8000
