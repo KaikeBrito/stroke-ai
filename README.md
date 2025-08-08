@@ -1,151 +1,169 @@
-🧠 Prevenção e Detecção de AVC com Inteligência Artificial
-🌟 Visão Geral
-O projeto AVC-IA é um ecossistema de inteligência artificial projetado para apoiar a decisão clínica em duas frentes cruciais no combate ao Acidente Vascular Cerebral (AVC):
+# Prevenção de AVC com Modelos Preditivos de IA
 
-Previsão de Risco (Machine Learning): Utiliza dados clínicos e demográficos para identificar pacientes com risco elevado de sofrer um AVC, permitindo intervenções preventivas.
+[![Python-3.x](https://img.shields.io/badge/Python-3.x-blue)](https://www.python.org/)
+[![Jupyter-Notebook](https://img.shields.io/badge/Jupyter-Notebook-orange)](https://jupyter.org/)
+[![VSCode-1.XX](https://img.shields.io/badge/VSCode-1.XX-green)](https://code.visualstudio.com/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-blue?logo=docker)](https://www.docker.com/)
 
-Detecção por Imagem (Deep Learning): Analisa imagens de tomografia computadorizada (TC) do cérebro para classificar a presença de um AVC, visando acelerar o diagnóstico em cenários de emergência.
+---
 
-Construímos um pipeline MLOps completo, desde a análise exploratória e pré-processing de dados até o treinamento, avaliação e implantação dos modelos via uma API RESTful conteinerizada, garantindo reproducibilidade, escalabilidade e facilidade de integração.
+## 🌟 Visão Geral
 
-🗂 Estrutura do Repositório
-A estrutura foi organizada de forma modular para separar claramente as etapas do projeto, desde os dados brutos até os modelos específicos e a API de produção.
+O **Projeto Prevenção de AVC** utiliza algoritmos de inteligência artificial para identificar precocemente pacientes com risco de Acidente Vascular Cerebral (AVC). A partir de um conjunto de características clínicas e demográficas, construímos um pipeline completo de:
 
-Plaintext
+1. **Pré-processamento de Dados**: limpeza, tratamento de valores faltantes, engenharia de atributos (codificação e escalonamento).
+2. **Seleção e Avaliação de Features**: correlação, VIF (Variance Inflation Factor) para multicolinearidade e PCA para redução de dimensionalidade.
+3. **Treinamento e Validação de Modelos**: Random Forest, XGBoost e Regressão Logística, com busca de hiperparâmetros usando Optuna.
+4. **Avaliação de Desempenho**: métricas de classificação (AUC-ROC, F1-Score, Matriz de Confusão) e análise de calibração de probabilidades.
+5. **Implantação**: API em FastAPI para previsões em tempo real e testes automatizados com pytest.
+6. **Conteinerização**: Docker Compose para execução isolada e escalável.
 
-PROJETO-FINAL-IA/
+Nosso objetivo é traduzir o processo de tomada de decisão médica em um fluxo de machine learning, garantindo reproducibilidade, interpretabilidade e facilidade de uso em produção.
+
+---
+
+## 🗂 Estrutura do Repositório
+
+```text
+PROJETO-FINAL-IA
 │
-├── .vscode/                  # Configurações do ambiente VSCode
-├── api_teste/                # Testes de integração para a API
-├── dados/                    # Datasets brutos (CSV)
-├── dados_processados/        # Datasets limpos e pré-processados
-├── dados_testes/             # Datasets para testes automatizados
-├── images/                   # Imagens e logos para o README
-│
-├── modelagem_dataset/        # Notebooks de análise exploratória e feature engineering
-│
-├── knn_classification/       # Modelagem com K-Nearest Neighbors
-├── lgbm/                     # Modelagem com LightGBM
-├── random_forest/            # Modelagem com Random Forest
-├── regressao_logistica/      # Modelagem com Regressão Logística
-├── xgboost_classification/   # Modelagem com XGBoost (Classificação)
-├── xgboost_regressor/        # Modelagem com XGBoost (Regressão - se aplicável)
+├── api_teste/
+│   └── .pytest_cache/              # Cache de testes
 │
 ├── src/
-│   └── api/                  # Código-fonte da API em FastAPI
-│       ├── models/           # Esquemas Pydantic para a API
-│       ├── main.py           # Endpoint principal da API
-│       ├── test_api.py       # Testes para os endpoints
-│       └── ...
+│   └── api/
+│       ├── __init__.py
+│       ├── main.py                 # Código principal da API FastAPI
+│       ├── test_api.py             # Testes da API
+│       ├── test_unitario.py        # Testes unitários
+│       ├── tempCodeRunnerFile.py   # Arquivo temporário do VSCode
+│       └── models/                 # Modelos e esquemas
 │
-├── .dockerignore             # Arquivos a serem ignorados pelo Docker
-├── docker-compose.yml        # Orquestração dos contêineres (API, etc.)
-├── Dockerfile                # Definição do contêiner da aplicação
-├── README.md                 # Documentação do projeto (este arquivo)
-├── requirements.txt          # Dependências Python do projeto
-└── ...
-🧪 Processamento de Dados e Engenharia de Features
-1. Limpeza e Imputação
-Valores ausentes da feature bmi foram tratados utilizando SimpleImputer(strategy='median') para evitar o impacto de outliers.
+├── dados/
+│   ├── full_data.csv
+│   ├── full_dataset.csv
+│   ├── full_filled_data.csv
+│   ├── PlanilhaNova.csv
+│   └── stroke_prediction_dataset.csv
+│
+├── dados_processados/
+│   ├── dataset_atualizado.csv
+│   ├── dataset_overfitting_atualizado_big_data.csv
+│   ├── dataset_overfitting_atualizado_full_data.csv
+│   ├── dataset_overfitting_atualizado.csv
+│   └── planilha_tratada.csv
+│
+├── modelagem_dataset/
+│   ├── analiseDados.ipynb
+│   ├── analiseDadosNovaDataset.ipynb
+│   ├── analiseDadosOverfitting.ipynb
+│   └── ModeloRegressaoLogistica.ipynb
+│
+├── random_forest/
+│   ├── ModeloRandomForest_prototipo.ipynb
+│   └── ModeloRandomForestDefinitivo.ipynb
+│
+├── Xgboost/
+│   ├── ModeloXGBoostRegression.ipynb
+│   └── ModeloXGBoostRegressionNor.ipynb
+│
+├── .dockerignore
+├── docker-compose.yml
+├── Dockerfile
+├── README.md
+├── requirements.txt
+└── tempCodeRunnerFile.py
+```
 
-Linhas com dados irrelevantes ou colunas vazias foram removidas.
+---
 
-2. Codificação e Escalonamento
-One-Hot Encoding: Aplicado a variáveis categóricas nominais como work_type e smoking_status.
+## 🧪 Processamento de Dados
 
-Binary Encoding: Usado para variáveis binárias como ever_married e Residence_type para representação numérica (0/1).
+### 1. Limpeza e Imputação
 
-StandardScaler: As features numéricas (age, avg_glucose_level, bmi) foram normalizadas (média 0, desvio padrão 1) para que suas escalas não influenciassem indevidamente os modelos.
+* Utilizamos `SimpleImputer(strategy='median')` para preencher valores ausentes de **BMI** e outras features numéricas.
+* Remoção de colunas vazias e substituição de valores infinitos por `NaN`.
 
-3. Seleção de Features
-Análise de Correlação: Matriz de correlação para identificar a relação linear entre as features e a variável alvo (stroke).
+### 2. Codificação e Escalonamento
 
-VIF (Variance Inflation Factor): Utilizado para detectar e mitigar a multicolinearidade. VIF age como um "detector de redundância", identificando features que fornecem a mesma informação.
+* **One-Hot Encoding** para variáveis categóricas (`gender`, `work_type`, `smoking_status`).
+* **Binary Encoding** para `ever_married` e `Residence_type` (0 = No/Rural, 1 = Yes/Urban).
+* **StandardScaler** para normalizar `age`, `avg_glucose_level` e `bmi`.
 
-PCA (Principal Component Analysis): Empregado para reduzir a dimensionalidade, comprimindo as features em componentes principais que retêm a maior parte da variância, otimizando o treinamento.
+### 3. Seleção de Features
 
-📊 Modelo 1: Previsão de Risco com Dados Clínicos
-Modelos Treinados
-Comparamos diversos algoritmos para encontrar o de melhor performance para prever o risco de AVC.
+* **Correlação** com a variável alvo (`stroke`) para identificar fortes associações.
+* **VIF** para detectar multicolinearidade entre features: explicamos em analogia que VIF se comporta como um "detector de redundância" comum em estatística.
+* **PCA** reduz a dimensionalidade, comparável a comprimir uma imagem mantendo a maior parte da informação.
 
-Modelo	Arquitetura	Vantagem Principal
-Regressão Logística	Linear	Alta interpretabilidade, ótimo baseline.
-Random Forest	Ensemble (Bagging)	Robusto a overfitting e captura interações complexas.
-XGBoost	Ensemble (Boosting)	Alta performance, velocidade e controle granular sobre o modelo.
-LightGBM	Ensemble (Boosting)	Variação do GBM otimizada para velocidade e menor uso de memória.
-KNN	Baseado em Instância	Simples e eficaz em espaços de features bem definidos.
-Otimização de Hiperparâmetros
-Utilizamos o framework Optuna para realizar uma busca Bayesiana eficiente pelos melhores hiperparâmetros (n_estimators, max_depth, learning_rate, etc.). Este processo é análogo a um chef experiente ajustando os temperos de uma receita para encontrar o "sabor" perfeito do modelo.
+---
 
-Métricas de Desempenho
-AUC-ROC: Principal métrica, avalia a capacidade geral do modelo de discriminar entre pacientes de alto e baixo risco.
+## 📊 Modelagem e Avaliação
 
-Precision, Recall & F1-Score: Foco em minimizar falsos negativos (não identificar um paciente de alto risco), que é o erro mais crítico neste contexto.
+### Modelos Treinados
 
-Acurácia Balanceada: Essencial para lidar com o forte desbalanceamento de classes no dataset de AVC.
+| Modelo              | Descrição                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| Random Forest       | Floresta de árvores de decisão para baseline robusto a ruídos                      |
+| XGBoost             | Boosting de gradiente para alta performance e controle de overfitting              |
+| Regressão Logística | Modelo probabilístico interpretável, similar a regressão linear para classificação |
 
-Matriz de Confusão: Visualização clara dos acertos e erros do modelo.
+### Hiperparâmetros
 
-Curva de Calibração & Brier Score: Avalia se as probabilidades previstas pelo modelo são confiáveis.
+O ajuste foi feito com **Optuna**, buscando combinações de `n_estimators`, `max_depth`, `learning_rate`, entre outros. Analogia: é como ajustar o ponto ideal de tempero em uma receita — cada parâmetro muda o sabor final do modelo.
 
-O XGBoost e o LightGBM apresentaram os melhores resultados, com um excelente balanço entre AUC, F1-Score e velocidade de treinamento.
+### Métricas de Desempenho
 
-🧠 Modelo 2: Detecção de AVC por Tomografia Computadorizada
-Para complementar a previsão, desenvolvemos um modelo de Deep Learning que analisa imagens de Tomografia Computadorizada (TC) do cérebro.
+* **AUC-ROC**: capacidade de rankear pacientes por risco.
+* **Balanced Accuracy**: lida com classes desbalanceadas.
+* **Precision/Recall/F1-Score**: foco em reduzir falsos negativos (pacientes de alto risco não identificados).
+* **Matriz de Confusão**: mapa de erros reais vs. previstos.
+* **Curva de Calibração e Brier Score**: avalia confiabilidade das probabilidades.
 
-Dataset: Brain Stroke CT Dataset
+Os resultados indicam que o **XGBoost** alcançou melhor AUC e equilíbrio entre precisão e recall.
 
-Arquitetura: Rede Neural Convolucional (CNN), utilizando Transfer Learning com o modelo ResNet50 pré-treinado na ImageNet.
+---
 
-Metodologia: Congelamos as camadas convolucionais base e realizamos um fine-tuning (ajuste fino) da camada de classificação final com o nosso dataset de tomografias. Isso especializa o modelo para a tarefa de detectar lesões de AVC.
+## 🚀 Implantação com FastAPI e Docker
 
-Pré-processamento de Imagem:
+### API Endpoints
 
-Normalização de pixels para o intervalo [0, 1].
+* **GET /health**: status da aplicação e carregamento dos artefatos.
+* **POST /predict**: recebe JSON com features do paciente e retorna:
 
-Redimensionamento para 224x224 pixels.
+  * `stroke_probability` (0–1)
+  * `stroke_risk` ("Baixo" / "Alto")
+  * `prediction` (0 ou 1)
 
-Data Augmentation: Aplicação de rotações, zooms e flips aleatórios para aumentar a robustez do modelo.
+### Fluxo de Previsão
 
-Interpretabilidade: Técnicas como Grad-CAM são utilizadas para gerar heatmaps (mapas de calor) que indicam visualmente as áreas da TC que o modelo considerou mais importantes para o seu diagnóstico.
+1. API recebe dados e valida via **Pydantic**.
+2. Executa **imputação** de BMI ausente.
+3. Codifica e escala features.
+4. Realiza predição em modelo carregado.
+5. Retorna resposta JSON.
 
-🚀 Implantação com FastAPI e Docker
-API Endpoints
-A solução é disponibilizada através de uma API RESTful de alta performance.
+### Docker Compose
 
-GET /health: Verifica o status da API e se os artefatos (modelos, scalers) foram carregados.
+* Serviço `api` expõe porta **8000**.
+* Variáveis de ambiente configuráveis (`MODEL_PATH`, `LOG_PATH`, `PORT`).
+* Fácil escalabilidade e isolamento de dependências.
 
-POST /predict: Recebe um JSON com as features clínicas do paciente.
+---
 
-Retorna: stroke_probability, stroke_risk ("Baixo", "Médio", "Alto") e prediction (0 ou 1).
+## 🤝 Contribuição
 
-POST /predict_ct_scan: Recebe um arquivo de imagem (TC).
+Contribuições são bem-vindas! Siga estes passos:
 
-Retorna: stroke_detected (true/false) e confidence_score.
+1. Fork do repositório.
+2. Crie uma branch com nova feature ou correção.
+3. Abra um Pull Request descrevendo a mudança.
+4. Aguarde revisão e fusão.
 
-Conteinerização
-O projeto utiliza Docker Compose para orquestrar os serviços:
+---
 
-Serviço api: Executa a aplicação FastAPI, expondo a porta 8000.
-
-Isolamento: Garante que o ambiente de execução seja consistente e isolado.
-
-Escalabilidade: Permite escalar facilmente o número de instâncias da API para lidar com alta carga.
-
-🤝 Contribuição
-Contribuições são muito bem-vindas! Se você tem ideias para melhorar o projeto, siga estes passos:
-
-Faça um Fork deste repositório.
-
-Crie uma nova Branch (git checkout -b feature/sua-feature).
-
-Faça o Commit das suas mudanças (git commit -m 'Adiciona nova feature').
-
-Faça o Push para a sua branch (git push origin feature/sua-feature).
-
-Abra um Pull Request.
-
-📝 Licença
+## 📝 Licença
 Desenvolvido por Kaike!
+---
 
-Este projeto foi desenvolvido com ❤️ como um Trabalho de Conclusão de Curso em Ciência da Computação, com o objetivo de criar ferramentas que possam apoiar profissionais de saúde e melhorar os resultados dos pacientes.
+> Desenvolvido com ❤️ para apoiar profissionais de saúde na prevenção de AVC.

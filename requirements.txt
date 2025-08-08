@@ -1,6 +1,7 @@
 fastapi
-uvicorn
-xgboost
-joblib
+uvicorn[standard]
 pandas
+numpy
 scikit-learn
+joblib
+xgboost
