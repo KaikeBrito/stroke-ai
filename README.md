@@ -93,7 +93,7 @@ PROJETO-FINAL-IA/
 
 ### 2.2 Modelagem e Avaliação
 
-  * **Modelo Principal**: **Rede Neural Convolucional (CNN)** utilizando **Transfer Learning** com a arquitetura **ResNet50**.
+  * **Modelo Principal**: **Rede Neural Convolucional (CNN)** utilizando **Transfer Learning** com a arquitetura **EfficientNet** e **DenseNet121**.
   * **Metodologia**: A base da ResNet, já especialista em extrair features visuais, foi congelada, e adicionamos novas camadas de classificação que foram treinadas (fine-tuning) com as imagens de TC para especializar o modelo na detecção de AVC.
   * **Métricas Chave**:
       * **Acurácia e Matriz de Confusão**: Para uma visão clara do desempenho geral e dos tipos de erro.
