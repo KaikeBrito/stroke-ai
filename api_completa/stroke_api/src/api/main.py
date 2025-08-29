@@ -1,0 +1,55 @@
+# api/main.py
+
+from fastapi.concurrency import asynccontextmanager, run_in_threadpool
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from utils.image_model_loader import ImageModelLoader
+from utils.model_loader import ModelLoader
+from routers.detection_router import router as detection_router
+from routers.health_router import router as health_router
+from routers.predict_router import router as predict_router
+from routers.features_router import router as features_router
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("--- Carregando todos os modelos e assets... ---")
+    
+    app.state.model_assets = await run_in_threadpool(ModelLoader)
+    app.state.image_model_assets = await run_in_threadpool(ImageModelLoader)
+    
+    print("--- Carregamento concluído. ---")
+    yield
+    print("--- Limpando recursos... ---")
+    
+# --- Inicializa o FastAPI ---
+app = FastAPI(
+    title="Stroke Prediction API",
+    description="API para prever o risco de AVC com base nos dados do paciente.",
+    version="1.3.0",
+    lifespan=lifespan
+)
+origins = ["*"]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+# --- Endpoints ---
+
+@app.get("/")
+async def root():
+    return {"message": "Bem-vindo à API de Predição de AVC"}
+
+app.include_router(detection_router)
+app.include_router(health_router)
+app.include_router(predict_router)
+app.include_router(features_router)
+
+# --- Bloco para execução local ---
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)
