@@ -3,14 +3,11 @@ from fastapi.concurrency import run_in_threadpool
 import numpy as np
 import traceback
 
+from utils.dependencies import get_model_assets
 from utils.model_loader import ModelLoader
 from schemas.schemas import FeaturesResponse
 
 router = APIRouter()
-
-model_assets = ModelLoader()
-def get_model_assets():
-    return model_assets
 
 @router.get("/features", response_model=FeaturesResponse)
 async def get_features(assets: ModelLoader = Depends(get_model_assets)):

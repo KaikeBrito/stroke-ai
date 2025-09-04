@@ -1,13 +1,7 @@
-# src/api/test_api.py
-import sys
-from pathlib import Path
-
-# Adiciona o diretório 'src' ao path para que o Python encontre o pacote 'api'
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
 import pytest
 from fastapi.testclient import TestClient
-from api.main import app, get_model_assets
+from src.api.main import app
+from src.api.utils.dependencies import get_model_assets
 
 # --- Constants ---
 PREDICT_ENDPOINT = "/predict"
@@ -101,3 +95,4 @@ def test_prediction_model_not_loaded():
     assert response.status_code == 503
     assert "Modelo não está disponível" in response.json()["detail"]
     app.dependency_overrides.clear()
+
