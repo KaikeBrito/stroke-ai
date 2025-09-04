@@ -1,5 +1,7 @@
 {
     "python.analysis.extraPaths": [
-        "./api_teste/src/api"
+        "./api_teste/src/api",
+        "./api_completa/stroke_api/src/api/config",
+        "./api_completa/stroke_api/src/api"
     ]
 }

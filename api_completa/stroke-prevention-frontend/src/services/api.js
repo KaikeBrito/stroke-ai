@@ -73,6 +73,27 @@ export const apiService = {
       throw new Error('Erro ao analisar imagem');
     }
   },
+
+      // NOVA FUNÇÃO para visualização Grad-CAM
+   async visualizeDetection(imageFile) {
+     try {
+      const formData = new FormData();
+      formData.append('file', imageFile);
+
+      const response = await api.post('/detection/image/visualize', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        responseType: 'blob',
+      });
+      return response.data;
+    } catch (error) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+    throw new Error('Erro ao gerar visualização');
+    }
+  },
 };
 
 export default api;

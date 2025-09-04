@@ -4,13 +4,15 @@ import { Button } from '../components/ui/button';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Progress } from '../components/ui/progress';
-import { Upload, Image as ImageIcon, AlertTriangle, CheckCircle, X } from 'lucide-react';
+import { Upload, Image as ImageIcon, AlertTriangle, CheckCircle, X, Eye } from 'lucide-react';
 import { apiService } from '../services/api';
 
 export function ImageDetection() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isVisualizing, setIsVisualizing] = useState(false);
+  const [visualizedImageUrl, setVisualizedImageUrl] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
@@ -21,6 +23,7 @@ export function ImageDetection() {
       setPreviewUrl(URL.createObjectURL(file));
       setResult(null);
       setError(null);
+      setVisualizedImageUrl(null);
     } else {
       setError('Por favor, selecione um arquivo de imagem válido.');
     }
@@ -49,6 +52,8 @@ export function ImageDetection() {
 
     setIsLoading(true);
     setError(null);
+    setResult(null);
+    setVisualizedImageUrl(null);
 
     try {
       const response = await apiService.detectStrokeFromImage(selectedFile);
@@ -60,11 +65,28 @@ export function ImageDetection() {
     }
   };
 
+  const handleVisualize = async () => {
+    if (!selectedFile) return;
+
+    setIsVisualizing(true);
+    setError(null);
+    try {
+      const imageBlob = await apiService.visualizeDetection(selectedFile);
+      const imageUrl = URL.createObjectURL(imageBlob);
+      setVisualizedImageUrl(imageUrl);
+    } catch (err) {
+      setError(`Erro ao gerar visualização: ${err.message}`);
+    } finally {
+      setIsVisualizing(false);
+    }
+  };
+
   const resetAnalysis = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
     setResult(null);
     setError(null);
+    setVisualizedImageUrl(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -114,7 +136,7 @@ export function ImageDetection() {
                 onChange={handleFileInputChange}
                 className="hidden"
               />
-              
+
               {previewUrl ? (
                 <div className="space-y-4">
                   <img
@@ -190,7 +212,7 @@ export function ImageDetection() {
           </CardContent>
         </Card>
 
-        {/* Resultado da Análise */}
+        {/* Coluna de Resultados */}
         <div className="space-y-6">
           {error && (
             <Card className="border-red-200 bg-red-50">
@@ -221,21 +243,21 @@ export function ImageDetection() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="text-center">
+                  <div className="text-center space-y-3">
                     <StatusBadge status={getStrokeStatusBadge(result.has_stroke)}>
                       {result.has_stroke ? 'AVC Detectado' : 'Normal'}
                     </StatusBadge>
-                    
-                    <div className="mt-4">
+
+                    <div>
                       <div className={`text-2xl font-bold ${getConfidenceColor(result.confidence)}`}>
                         {(result.confidence * 100).toFixed(1)}%
                       </div>
-                      <p className="text-muted-foreground">Confiança da Predição</p>
+                      <p className="text-muted-foreground text-sm">Confiança da Predição</p>
                     </div>
-                    
-                    <Progress 
-                      value={result.confidence * 100} 
-                      className="h-3 mt-3"
+
+                    <Progress
+                      value={result.confidence * 100}
+                      className="h-3"
                     />
                   </div>
 
@@ -246,8 +268,47 @@ export function ImageDetection() {
                       </p>
                     </div>
                   )}
+
+                  <div className="pt-2">
+                    <Button
+                      onClick={handleVisualize}
+                      disabled={isVisualizing}
+                      className="w-full"
+                    >
+                      {isVisualizing ? (
+                        <>
+                          <LoadingSpinner size="sm" className="mr-2" />
+                          Gerando Visualização...
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="mr-2 h-4 w-4" />
+                          Visualizar Análise (Grad-CAM)
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
+
+              {/* Análise Visual (Grad-CAM) */}
+              {visualizedImageUrl && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Análise Visual (Grad-CAM)</CardTitle>
+                    <CardDescription>
+                      O mapa de calor (heatmap) destaca as regiões que o modelo considerou mais importantes para a predição.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex justify-center items-center">
+                    <img
+                      src={visualizedImageUrl}
+                      alt="Análise Visual Grad-CAM"
+                      className="rounded-lg shadow-md max-w-full"
+                    />
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Detalhes das Probabilidades */}
               <Card>
@@ -306,7 +367,7 @@ export function ImageDetection() {
             </>
           )}
 
-          {/* Informações Importantes */}
+          {/* Card de Informações Iniciais */}
           {!result && !error && (
             <Card className="border-yellow-200 bg-yellow-50">
               <CardHeader>
@@ -331,4 +392,3 @@ export function ImageDetection() {
     </div>
   );
 }
-

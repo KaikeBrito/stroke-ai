@@ -2,7 +2,6 @@
 
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Any
-
 from typing import List, Dict
 
 class PatientData(BaseModel):
@@ -96,7 +95,9 @@ class FeaturesResponse(BaseModel):
     expected_features: list[str]
 
 class ImagePredictionResponse(BaseModel):
-    """Schema para a resposta da predição de imagem."""
-    predicted_class: str = Field(..., json_schema_extra={"example": "Pneumonia"}, description="A classe com a maior probabilidade.")
-    confidence: float = Field(..., json_schema_extra={"example": 0.9875}, description="A confiança da predição (probabilidade).")
-    all_probabilities: Dict[str, float] = Field(..., json_schema_extra={"example": {"Normal": 0.0125, "Pneumonia": 0.9875}}, description="Um dicionário com as probabilidades para cada classe.")
+    """Schema para a resposta da predição de imagem (sem detalhes de contorno)."""
+    predicted_class: str
+    confidence: float
+    all_probabilities: Dict[str, float]
+    has_stroke: bool
+    stroke_type: str
