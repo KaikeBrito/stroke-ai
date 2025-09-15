@@ -1,8 +1,11 @@
 # api/schemas.py
 
+from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Any
 from typing import List, Dict
+
+from entities.user import UserRole
 
 class PatientData(BaseModel):
     """Schema para os dados de entrada do paciente."""
@@ -101,3 +104,64 @@ class ImagePredictionResponse(BaseModel):
     all_probabilities: Dict[str, float]
     has_stroke: bool
     stroke_type: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    user_id: Optional[int] = None
+
+class UserPublic(BaseModel):
+    id: int
+    username: str
+    email: str
+    full_name: Optional[str] = None
+    role: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class UserLogin(BaseModel):
+    """Schema para os dados de entrada do login."""
+    username: str
+    password: str
+
+class UserCreate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+    email: str = Field(..., pattern=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+    password: str = Field(..., min_length=8)
+    full_name: Optional[str] = None
+    role: UserRole = Field(default=UserRole.DOCTOR, description="O papel do usuário ('admin' ou 'doctor')")
+
+class ClinicalPredictionPublic(BaseModel):
+    id: int
+    created_at: datetime
+    stroke_probability: float
+    stroke_risk: str
+
+    class Config:
+        from_attributes = True
+
+class ImageAnalysisPublic(BaseModel):
+    id: int
+    created_at: datetime
+    image_identifier: str
+    predicted_class: str
+    confidence: float
+
+    class Config:
+        from_attributes = True
+
+class StatCard(BaseModel):
+    """Schema para um card individual de estatística."""
+    value: int
+    change_percent: float
+
+class DashboardStats(BaseModel):
+    """Schema para a resposta completa do endpoint de estatísticas."""
+    assessments_performed: StatCard
+    images_analyzed: StatCard
+    high_risk_detected: StatCard
+    normal_cases: StatCard

@@ -1,16 +1,27 @@
-# api/logging_config.py
+# config/logging_config.py
 import logging
 import sys
 
-# Formato do log: [Data Hora] - NÍVEL - Módulo - Mensagem
+# Formato do log (pode manter o seu)
 LOG_FORMAT = "%(asctime)s - %(levelname)s - %(module)s - %(message)s"
+DATE_FORMAT = '%Y-%m-%d %H:%M:%S'
 
-# Configuração básica do logger
+# =======================================================================
+#               A SOLUÇÃO DEFINITIVA ESTÁ AQUI
+# =======================================================================
+# Define o nível de log para a biblioteca 'passlib' como ERROR.
+# Isso fará com que ela ignore os avisos (WARNINGS), como o que você está vendo,
+# mas ainda mostrará erros críticos, se ocorrerem.
+logging.getLogger("passlib").setLevel(logging.ERROR)
+# =======================================================================
+
+# Configuração básica do logger para o resto da sua aplicação
 logging.basicConfig(
-    level=logging.INFO,       # Nível mínimo de log a ser exibido (INFO, WARNING, ERROR)
-    stream=sys.stdout,        # Envia o log para o terminal (saída padrão)
-    format=LOG_FORMAT
+    level=logging.INFO,
+    stream=sys.stdout,
+    format=LOG_FORMAT,
+    datefmt=DATE_FORMAT,
 )
 
-# Cria uma instância do logger que pode ser importada em outros arquivos
-logger = logging.getLogger(__name__)
+# Cria uma instância do logger que você importa em outros arquivos
+logger = logging.getLogger("StrokeAPILogger")

@@ -20,12 +20,11 @@ def preprocess_image(image_bytes: bytes, target_width: int, target_height: int) 
     except Exception as e:
         raise ValueError(f"Não foi possível processar a imagem. Erro: {e}")
 
-def make_gradcam_heatmap_robust(model, processed_image, last_conv_layer_name="top_conv", pred_index=None):
+def make_gradcam_heatmap_robust(model, processed_image, pred_index=None):
     """
     Gera o heatmap Grad-CAM de forma robusta, sem criar um novo modelo.
     """
     base_model = model.get_layer('efficientnetb2')
-    conv_layer_output_model = tf.keras.Model(base_model.inputs, base_model.get_layer(last_conv_layer_name).output)
 
     classifier_input = tf.keras.Input(shape=base_model.output.shape[1:])
     x = model.get_layer('global_average_pooling2d')(classifier_input)
