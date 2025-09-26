@@ -10,6 +10,8 @@ class ImageAnalysis(Base):
     id = Column(Integer, primary_key=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    patient_id = Column(Integer, ForeignKey('patients.id'), nullable=False)
+    patient = relationship('Patient', back_populates='image_analyses')
     
     image_identifier = Column(String(256), nullable=False)
     predicted_class = Column(String(80), nullable=False)

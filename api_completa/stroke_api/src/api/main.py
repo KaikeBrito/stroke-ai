@@ -13,6 +13,8 @@ from routers.predict_router import router as predict_router
 from routers.features_router import router as features_router
 from routers.auth_router import router as auth_router
 from routers.dashboard_router import router as dashboard_router
+from routers.history_router import router as history_router
+from routers.patient_router import router as patient_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -53,6 +55,8 @@ app.include_router(predict_router)
 app.include_router(features_router)
 app.include_router(auth_router, prefix="/auth")
 app.include_router(dashboard_router)
+app.include_router(history_router)
+app.include_router(patient_router)
 
 # --- Bloco para execução local ---
 if __name__ == "__main__":

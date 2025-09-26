@@ -3,6 +3,7 @@ from config.logging_config import logger
 from entities.user import User
 from entities.clinical_prediction import ClinicalPrediction
 from entities.image_analysis import ImageAnalysis
+from entities.patient import Patient
 
 def create_database_tables():
     """
@@ -19,7 +20,7 @@ def create_database_tables():
         logger.info("   - users")
         logger.info("   - clinical_predictions")
         logger.info("   - image_analyses")
-
+        logger.info("   - patients")
     except Exception as e:
         logger.error(f"❌ Falha ao criar as tabelas. Erro: {e}", exc_info=True)
 

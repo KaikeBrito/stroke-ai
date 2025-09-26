@@ -12,7 +12,7 @@ from entities.user import User, UserRole
 router = APIRouter()
 
 @router.get(
-    "/statistics", 
+    "/dashboard/statistics", 
     response_model=DashboardStats, 
     tags=["Dashboard"]
 )
