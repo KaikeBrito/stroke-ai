@@ -1,13 +1,20 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { Input } from '../components/ui/input';
+import { Label } from '../components/ui/label';  
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Progress } from '../components/ui/progress';
-import { Upload, Image as ImageIcon, AlertTriangle, CheckCircle, X, Eye } from 'lucide-react';
-import { apiService } from '../services/api';
+import { Upload, Image as ImageIcon, AlertTriangle, CheckCircle, X, Eye, User as UserIcon } from 'lucide-react';
+import { apiService } from '../services/apiService';
 
 export function ImageDetection() {
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isPatientSelected, setIsPatientSelected] = useState(false);
+
   const [selectedFile, setSelectedFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -16,6 +23,50 @@ export function ImageDetection() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
+
+  const [patientInfo, setPatientInfo] = useState({
+    full_name: '',
+    date_of_birth: '',
+    medical_record_number: ''
+  });
+
+  // Efeito para buscar pacientes
+  useEffect(() => {
+    if (searchQuery.length < 2) {
+      setSearchResults([]);
+      return;
+    }
+    const debounceTimeout = setTimeout(async () => {
+      const results = await apiService.searchPatients(searchQuery);
+      setSearchResults(results);
+    }, 300);
+    return () => clearTimeout(debounceTimeout);
+  }, [searchQuery]);
+
+  const handleSelectPatient = (patient) => {
+      setPatientInfo(patient);
+      setIsPatientSelected(true); 
+      setSearchResults([]); 
+      setSearchQuery(''); 
+    };
+
+    const resetPatientSelection = () => {
+      setIsPatientSelected(false);
+      setPatientInfo({ full_name: '', date_of_birth: '', medical_record_number: '' });
+    };
+
+
+  const clearImageSelection = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setResult(null);
+    setError(null);
+    setVisualizedImageUrl(null);
+    // Limpa o valor do input de arquivo para permitir o re-upload do mesmo arquivo
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
 
   const handleFileSelect = (file) => {
     if (file && file.type.startsWith('image/')) {
@@ -45,8 +96,8 @@ export function ImageDetection() {
   };
 
   const handleAnalyze = async () => {
-    if (!selectedFile) {
-      setError('Por favor, selecione uma imagem primeiro.');
+    if (!selectedFile || !patientInfo.full_name || !patientInfo.date_of_birth || !patientInfo.medical_record_number) {
+      setError('Por favor, preencha todos os dados do paciente e selecione uma imagem.');
       return;
     }
 
@@ -56,8 +107,9 @@ export function ImageDetection() {
     setVisualizedImageUrl(null);
 
     try {
-      const response = await apiService.detectStrokeFromImage(selectedFile);
-      setResult(response);
+      const analysisResult = await apiService.detectStrokeFromImage(patientInfo, selectedFile);
+      setResult(analysisResult);
+      console.log("Análise de imagem salva com sucesso no banco de dados!");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -81,15 +133,10 @@ export function ImageDetection() {
     }
   };
 
-  const resetAnalysis = () => {
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setResult(null);
-    setError(null);
-    setVisualizedImageUrl(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+  const resetForm = () => {
+    setPatientInfo({ full_name: '', date_of_birth: '', medical_record_number: '' });
+    setIsPatientSelected(false);
+    clearImageSelection(); // Reutiliza a função de limpar imagem
   };
 
   const getConfidenceColor = (confidence) => {
@@ -102,27 +149,90 @@ export function ImageDetection() {
     return hasStroke ? 'error' : 'success';
   };
 
+
   return (
     <div className="space-y-8">
       {/* Cabeçalho */}
       <div>
         <h1 className="text-3xl font-bold text-foreground">Detecção de AVC por Imagem</h1>
         <p className="text-muted-foreground mt-2">
-          Faça upload de uma imagem de tomografia cerebral para análise automática
+          Identifique o paciente e faça upload de uma tomografia para análise.
         </p>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Upload de Imagem */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        {/* Card unificado para dados e upload */}
         <Card>
           <CardHeader>
-            <CardTitle>Upload de Imagem</CardTitle>
+            <CardTitle>1. Dados da Análise</CardTitle>
             <CardDescription>
-              Selecione uma imagem de tomografia cerebral (JPEG, PNG, etc.)
+              Primeiro, identifique o paciente. Depois, faça o upload da imagem.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Área de Drop */}
+          
+          <CardContent className="space-y-6">
+            {/* ======================= NOVA SEÇÃO DE IDENTIFICAÇÃO DO PACIENTE ======================= */}
+            <div className="space-y-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800 relative">
+              <div className="flex justify-between items-center">
+                <h3 className="font-semibold text-lg flex items-center gap-2">
+                  <UserIcon className="h-5 w-5"/>
+                  Identificação do Paciente
+                </h3>
+                {isPatientSelected && (
+                  <Button variant="outline" size="sm" onClick={resetPatientSelection}>
+                    <X className="h-4 w-4 mr-2" />
+                    Trocar Paciente
+                  </Button>
+                )}
+              </div>
+
+              {!isPatientSelected ? (
+                // --- MODO DE BUSCA ---
+                <div className="space-y-2">
+                  <Label htmlFor="search_patient">Buscar Paciente *</Label>
+                  <Input 
+                    id="search_patient" 
+                    placeholder="Digite o nome ou nº do prontuário..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                  {searchResults.length > 0 && (
+                    <div className="absolute z-10 w-full bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-md mt-1 shadow-lg max-h-60 overflow-y-auto">
+                      <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {searchResults.map((patient) => (
+                          <li 
+                            key={patient.medical_record_number} 
+                            className="p-3 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer"
+                            onClick={() => handleSelectPatient(patient)}
+                          >
+                            <p className="font-semibold">{patient.full_name}</p>
+                            <p className="text-sm text-muted-foreground">MRN: {patient.medical_record_number}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                // --- MODO DE VISUALIZAÇÃO DO PACIENTE SELECIONADO ---
+                <div className="space-y-3 pt-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="full_name">Nome Completo</Label>
+                    <Input id="full_name" value={patientInfo.full_name} disabled />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="date_of_birth">Data de Nascimento</Label>
+                    <Input id="date_of_birth" type="date" value={patientInfo.date_of_birth} disabled />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="medical_record_number">Nº do Prontuário (MRN)</Label>
+                    <Input id="medical_record_number" value={patientInfo.medical_record_number} disabled />
+                  </div>
+                </div>
+              )}
+            </div>
+            {/* ======================= FIM DA NOVA SEÇÃO ======================= */}
+
+            {/* Seção de Upload de Imagem (inalterada) */}
             <div
               className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer"
               onDrop={handleDrop}
@@ -154,7 +264,7 @@ export function ImageDetection() {
                       size="sm"
                       onClick={(e) => {
                         e.stopPropagation();
-                        resetAnalysis();
+                        clearImageSelection();
                       }}
                     >
                       <X className="h-4 w-4" />
@@ -167,18 +277,18 @@ export function ImageDetection() {
                   <div>
                     <p className="text-lg font-medium">Clique ou arraste uma imagem aqui</p>
                     <p className="text-sm text-muted-foreground">
-                      Formatos suportados: JPEG, PNG, GIF
+                      Formatos suportados: JPEG, PNG, etc.
                     </p>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Botões de Ação */}
+            {/* Botões de Ação (inalterados) */}
             <div className="flex gap-3">
               <Button
                 onClick={handleAnalyze}
-                disabled={!selectedFile || isLoading}
+                disabled={!selectedFile || !isPatientSelected || isLoading}
                 className="flex-1"
               >
                 {isLoading ? (
@@ -190,29 +300,15 @@ export function ImageDetection() {
                   'Analisar Imagem'
                 )}
               </Button>
-              <Button variant="outline" onClick={resetAnalysis}>
+              <Button variant="outline" onClick={resetForm}>
                 Limpar
               </Button>
             </div>
-
-            {/* Informações sobre a análise */}
-            <Card className="border-blue-200 bg-blue-50">
-              <CardContent className="pt-4">
-                <div className="text-sm text-blue-700 space-y-1">
-                  <p className="font-medium">Sobre a análise:</p>
-                  <ul className="space-y-1 text-xs">
-                    <li>• O modelo detecta sinais de AVC em tomografias cerebrais</li>
-                    <li>• Identifica hemorragias e isquemias</li>
-                    <li>• Fornece confiança da predição</li>
-                    <li>• Resultado deve ser validado por profissional médico</li>
-                  </ul>
-                </div>
-              </CardContent>
-            </Card>
+            
           </CardContent>
         </Card>
 
-        {/* Coluna de Resultados */}
+        {/* Coluna de Resultados (permanece igual) */}
         <div className="space-y-6">
           {error && (
             <Card className="border-red-200 bg-red-50">
@@ -349,16 +445,12 @@ export function ImageDetection() {
                         <li>• <strong>URGENTE:</strong> Procure atendimento médico imediato</li>
                         <li>• Confirme o diagnóstico com um neurologista</li>
                         <li>• Realize exames complementares conforme orientação médica</li>
-                        <li>• Monitore sinais vitais do paciente</li>
-                        <li>• Documente o horário de início dos sintomas</li>
                       </>
                     ) : (
                       <>
                         <li>• Resultado sugere ausência de AVC na imagem analisada</li>
                         <li>• Continue o acompanhamento médico regular</li>
-                        <li>• Monitore sintomas clínicos do paciente</li>
                         <li>• Considere outros exames se houver suspeita clínica</li>
-                        <li>• Mantenha prevenção de fatores de risco</li>
                       </>
                     )}
                   </ul>
@@ -380,9 +472,6 @@ export function ImageDetection() {
                 <ul className="space-y-2 text-sm">
                   <li>• Esta ferramenta é um auxílio ao diagnóstico médico</li>
                   <li>• O resultado deve sempre ser validado por um profissional</li>
-                  <li>• Em caso de emergência, procure atendimento imediato</li>
-                  <li>• A qualidade da imagem afeta a precisão da análise</li>
-                  <li>• Use apenas imagens de tomografia cerebral</li>
                 </ul>
               </CardContent>
             </Card>

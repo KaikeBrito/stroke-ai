@@ -10,7 +10,7 @@ def preprocess_data(data: PatientData, assets: object) -> pd.DataFrame:
     if not all([assets.imputer, assets.scaler, assets.encoder, assets.features_expected]):
         raise RuntimeError("Pré-processadores ou lista de features não foram carregados corretamente.")
 
-    df = pd.DataFrame([data.model_dump()])
+    df = pd.DataFrame([data])
 
     numeric_impute_cols = ["age", "avg_glucose_level", "bmi"]
     if df["bmi"].isnull().any():

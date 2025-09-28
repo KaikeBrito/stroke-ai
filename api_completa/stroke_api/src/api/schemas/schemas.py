@@ -1,8 +1,11 @@
 # api/schemas.py
 
+from datetime import date, datetime
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Any
 from typing import List, Dict
+
+from entities.user import UserRole
 
 class PatientData(BaseModel):
     """Schema para os dados de entrada do paciente."""
@@ -67,7 +70,32 @@ class PatientData(BaseModel):
         if v not in allowed:
             raise ValueError(f"smoking_status must be one of {allowed}")
         return v
-    
+
+
+class PatientInfo(BaseModel):
+    """Schema para os dados de identificação do paciente."""
+    full_name: str = Field(..., description="Nome completo do paciente.")
+    date_of_birth: date = Field(..., description="Data de nascimento do paciente (AAAA-MM-DD).")
+    medical_record_number: str = Field(..., description="Número único do prontuário do paciente (MRN).")
+
+class ClinicalData(BaseModel):
+    """Schema para os dados clínicos usados pelo modelo."""
+    gender: str
+    hypertension: int
+    heart_disease: int
+    ever_married: str
+    work_type: str
+    residence_type: str
+    avg_glucose_level: float
+    bmi: Optional[float]
+    smoking_status: str
+
+class ClinicalAssessmentRequest(BaseModel):
+    """O corpo completo da requisição para uma nova avaliação clínica."""
+    patient_info: PatientInfo
+    clinical_data: ClinicalData
+
+
 class RiskFactor(BaseModel):
     feature: str
     impact: float
@@ -76,12 +104,24 @@ class RiskFactorsResponse(BaseModel):
     positive_contributors: List[RiskFactor]
     negative_contributors: List[RiskFactor]
     
+class PatientPublic(BaseModel):
+    """Schema para exibir informações públicas do paciente."""
+    id: int
+    full_name: str
+    date_of_birth: date 
+    medical_record_number: str
+
+    class Config:
+        from_attributes = True
+
 class PredictionResponse(BaseModel):
-    """Schema para a resposta da predição."""
-    stroke_probability: float = Field(json_schema_extra={"example": 0.9757}, description="Probabilidade de AVC (0 a 1)")
-    stroke_risk: str = Field(json_schema_extra={"example": "Alto"}, description="Classificação do risco ('Alto' ou 'Baixo')")
-    prediction: int = Field(json_schema_extra={"example": 1}, description="Predição binária (1 = Risco de AVC, 0 = Sem Risco)")
-    risk_factors: RiskFactorsResponse
+    """Schema atualizado para a resposta da predição, incluindo dados do paciente."""
+    patient: PatientPublic
+    stroke_probability: float
+    stroke_risk: str
+    prediction: int
+    risk_factors: dict
+
 
 class HealthStatus(BaseModel):
     """Schema para a resposta do endpoint de health check."""
@@ -101,3 +141,95 @@ class ImagePredictionResponse(BaseModel):
     all_probabilities: Dict[str, float]
     has_stroke: bool
     stroke_type: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+class TokenData(BaseModel):
+    user_id: Optional[int] = None
+
+class UserPublic(BaseModel):
+    id: int
+    username: str
+    email: str
+    full_name: Optional[str] = None
+    role: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+class UserLogin(BaseModel):
+    """Schema para os dados de entrada do login."""
+    username: str
+    password: str
+
+class UserCreate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50)
+    email: str = Field(..., pattern=r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$")
+    password: str = Field(..., min_length=8)
+    full_name: Optional[str] = None
+    role: UserRole = Field(default=UserRole.DOCTOR, description="O papel do usuário ('admin' ou 'doctor')")
+
+class ClinicalPredictionPublic(BaseModel):
+    id: int
+    created_at: datetime
+    age: int
+    gender: str
+    
+    stroke_risk: str          
+    stroke_probability: float 
+
+    class Config:
+        from_attributes = True
+
+class ImageAnalysisPublic(BaseModel):
+    id: int
+    created_at: datetime
+    image_identifier: str
+    predicted_class: str
+    confidence: float
+
+    class Config:
+        from_attributes = True
+
+class StatCard(BaseModel):
+    """Schema para um card individual de estatística."""
+    value: int
+    change_percent: float
+
+class DashboardStats(BaseModel):
+    """Schema para a resposta completa do endpoint de estatísticas."""
+    assessments_performed: StatCard
+    images_analyzed: StatCard
+    high_risk_detected: StatCard
+    normal_cases: StatCard
+
+class ClinicalPredictionCreate(PatientData):
+    stroke_probability: float
+    stroke_risk: str
+
+class ImageAnalysisCreate(BaseModel):
+    image_identifier: str
+    predicted_class: str
+    confidence: float
+    has_stroke: bool
+    stroke_type: str
+    all_probabilities: Dict[str, float]
+
+# Schema para receber os dados do paciente na requisição
+class PatientCreate(BaseModel):
+    full_name: str
+    date_of_birth: date
+    medical_record_number: str
+
+# Schema para a requisição completa de análise de imagem
+class ImageAnalysisRequest(BaseModel):
+    patient_info: PatientCreate
+    analysis_info: ImageAnalysisCreate # O schema que você já tinha
+
+# Schema para a requisição completa de predição clínica
+class ClinicalPredictionRequest(BaseModel):
+    patient_info: PatientCreate
+    prediction_info: ClinicalPredictionCreate # O schema que você já tinha

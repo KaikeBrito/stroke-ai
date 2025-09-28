@@ -1,39 +1,109 @@
+// src/pages/Dashboard.jsx (VERSÃO FINAL E CORRIGIDA)
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { Button } from '../components/ui/button';
-import { FileText, Image, TrendingUp, Users, AlertTriangle, CheckCircle } from 'lucide-react';
+import { FileText, Image, TrendingUp, AlertTriangle, CheckCircle, ServerCrash } from 'lucide-react';
 import { StatusBadge } from '../components/ui/StatusBadge';
+import { apiService } from '../services/apiService';
 
+// --- Componentes Auxiliares (sem alterações) ---
+const StatsSkeleton = () => (
+  Array.from({ length: 4 }).map((_, index) => (
+    <Card key={index}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <div className="h-4 bg-gray-200 rounded w-3/4 animate-pulse"></div>
+        <div className="h-4 w-4 bg-gray-200 rounded-full animate-pulse"></div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-8 bg-gray-300 rounded w-1/2 mb-2 animate-pulse"></div>
+        <div className="h-3 bg-gray-200 rounded w-full animate-pulse"></div>
+      </CardContent>
+    </Card>
+  ))
+);
+
+const ErrorDisplay = ({ message }) => (
+  <Card className="border-red-200 bg-red-50 text-red-700 col-span-1 md:col-span-2 lg:col-span-4">
+    <CardHeader className="flex flex-row items-center gap-3">
+      <ServerCrash className="h-6 w-6 text-red-600" />
+      <CardTitle className="text-red-800">Falha ao Carregar Dados</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <p>Não foi possível buscar as estatísticas do dashboard.</p>
+      <p className="text-sm mt-1"><strong>Erro:</strong> {message}</p>
+    </CardContent>
+  </Card>
+);
+
+
+// --- Componente Principal do Dashboard ---
 export function Dashboard() {
-  const stats = [
-    {
-      title: 'Avaliações Realizadas',
-      value: '1,234',
-      change: '+12%',
-      icon: FileText,
-      trend: 'up'
-    },
-    {
-      title: 'Imagens Analisadas',
-      value: '567',
-      change: '+8%',
-      icon: Image,
-      trend: 'up'
-    },
-    {
-      title: 'Alto Risco Detectado',
-      value: '89',
-      change: '-5%',
-      icon: AlertTriangle,
-      trend: 'down'
-    },
-    {
-      title: 'Casos Normais',
-      value: '1,145',
-      change: '+15%',
-      icon: CheckCircle,
-      trend: 'up'
-    }
-  ];
+  const [stats, setStats] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const data = await apiService.getDashboardStats();
+        console.log('Dados brutos recebidos da API:', data);
+
+        // Validação que agora usa os nomes corretos
+        if (!data || !data.assessments_performed) {
+          throw new Error("A resposta da API não contém os dados esperados.");
+        }
+
+        // ======================= INÍCIO DA CORREÇÃO =======================
+        // A formatação agora usa os nomes EXATOS que o seu back-end envia.
+        const formattedStats = [
+          {
+            title: 'Avaliações Realizadas',
+            value: data.assessments_performed.value.toLocaleString('pt-BR'),
+            // CORRIGIDO: usa 'assessments_performed' e 'change_percent'
+            // Também removi a multiplicação por 100, pois seu back-end já retorna o percentual.
+            change: `${data.assessments_performed.change_percent > 0 ? '+' : ''}${data.assessments_performed.change_percent.toFixed(0)}%`,
+            icon: FileText,
+            trend: data.assessments_performed.change_percent >= 0 ? 'up' : 'down',
+          },
+          {
+            title: 'Imagens Analisadas',
+            value: data.images_analyzed.value.toLocaleString('pt-BR'),
+            // CORRIGIDO: usa 'change_percent'
+            change: `${data.images_analyzed.change_percent > 0 ? '+' : ''}${data.images_analyzed.change_percent.toFixed(0)}%`,
+            icon: Image,
+            trend: data.images_analyzed.change_percent >= 0 ? 'up' : 'down',
+          },
+          {
+            title: 'Alto Risco Detectado',
+            value: data.high_risk_detected.value.toLocaleString('pt-BR'),
+            // CORRIGIDO: usa 'change_percent'
+            change: `${data.high_risk_detected.change_percent > 0 ? '+' : ''}${data.high_risk_detected.change_percent.toFixed(0)}%`,
+            icon: AlertTriangle,
+            trend: data.high_risk_detected.change_percent >= 0 ? 'up' : 'down',
+          },
+          {
+            title: 'Casos Normais',
+            value: data.normal_cases.value.toLocaleString('pt-BR'),
+            // CORRIGIDO: usa 'change_percent'
+            change: `${data.normal_cases.change_percent > 0 ? '+' : ''}${data.normal_cases.change_percent.toFixed(0)}%`,
+            icon: CheckCircle,
+            trend: data.normal_cases.change_percent >= 0 ? 'up' : 'down',
+          },
+        ];
+        // ======================= FIM DA CORREÇÃO =======================
+
+        setStats(formattedStats);
+      } catch (err) {
+        console.error("Erro pego no CATCH do Dashboard:", err);
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, []);
 
   const quickActions = [
     {
@@ -41,14 +111,14 @@ export function Dashboard() {
       description: 'Avaliar risco de AVC baseado em dados clínicos',
       icon: FileText,
       href: '/risk-assessment',
-      color: 'bg-blue-500'
+      color: 'bg-blue-600'
     },
     {
       title: 'Análise de Imagem',
       description: 'Detectar AVC através de tomografia cerebral',
       icon: Image,
       href: '/image-detection',
-      color: 'bg-green-500'
+      color: 'bg-green-600'
     }
   ];
 
@@ -82,26 +152,32 @@ export function Dashboard() {
 
       {/* Estatísticas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {stats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <Card key={index}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {stat.title}
-                </CardTitle>
-                <Icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-                <p className={`text-xs ${stat.trend === 'up' ? 'text-green-600' : 'text-red-600'} flex items-center gap-1`}>
-                  <TrendingUp className={`h-3 w-3 ${stat.trend === 'down' ? 'rotate-180' : ''}`} />
-                  {stat.change} em relação ao mês anterior
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
+        {isLoading ? (
+          <StatsSkeleton />
+        ) : error ? (
+          <ErrorDisplay message={error} />
+        ) : (
+          stats.map((stat, index) => {
+            const Icon = stat.icon;
+            return (
+              <Card key={index}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {stat.title}
+                  </CardTitle>
+                  <Icon className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stat.value}</div>
+                  <p className={`text-xs ${stat.trend === 'up' ? 'text-green-600' : 'text-red-600'} flex items-center gap-1`}>
+                    <TrendingUp className={`h-3 w-3 ${stat.trend === 'down' ? 'rotate-180' : ''}`} />
+                    {stat.change} em relação ao mês anterior
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
       </div>
 
       {/* Ações Rápidas */}
@@ -111,7 +187,7 @@ export function Dashboard() {
           {quickActions.map((action, index) => {
             const Icon = action.icon;
             return (
-              <Card key={index} className="hover:shadow-lg transition-shadow cursor-pointer">
+              <Card key={index} className="hover:shadow-lg transition-shadow">
                 <CardHeader>
                   <div className="flex items-center gap-3">
                     <div className={`p-3 rounded-lg ${action.color}`}>
@@ -154,4 +230,3 @@ export function Dashboard() {
     </div>
   );
 }
-
