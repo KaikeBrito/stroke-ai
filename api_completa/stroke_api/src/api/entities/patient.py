@@ -11,6 +11,7 @@ class Patient(Base):
     full_name = Column(String(120), nullable=False, index=True)
     date_of_birth = Column(Date, nullable=False)
     medical_record_number = Column(String(50), unique=True, nullable=False, index=True)
+    cpf = Column(String(14), unique=True, nullable=False, index=True)
 
     # Guarda quem criou este registro de paciente (auditoria)
     created_by_user_id = Column(Integer, ForeignKey('users.id'), nullable=False)

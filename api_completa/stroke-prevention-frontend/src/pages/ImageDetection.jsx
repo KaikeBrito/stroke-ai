@@ -27,7 +27,8 @@ export function ImageDetection() {
   const [patientInfo, setPatientInfo] = useState({
     full_name: '',
     date_of_birth: '',
-    medical_record_number: ''
+    medical_record_number: '',
+    cpf: ''
   });
 
   // Efeito para buscar pacientes
@@ -134,7 +135,7 @@ export function ImageDetection() {
   };
 
   const resetForm = () => {
-    setPatientInfo({ full_name: '', date_of_birth: '', medical_record_number: '' });
+    setPatientInfo({ full_name: '', date_of_birth: '', medical_record_number: '', cpf: '' });
     setIsPatientSelected(false);
     clearImageSelection(); // Reutiliza a função de limpar imagem
   };
@@ -222,6 +223,10 @@ export function ImageDetection() {
                   <div className="space-y-1">
                     <Label htmlFor="date_of_birth">Data de Nascimento</Label>
                     <Input id="date_of_birth" type="date" value={patientInfo.date_of_birth} disabled />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cpf">CPF *</Label>
+                    <Input id="cpf" placeholder="000.000.000-00" value={patientInfo.cpf} disabled />
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor="medical_record_number">Nº do Prontuário (MRN)</Label>
