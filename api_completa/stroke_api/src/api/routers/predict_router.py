@@ -41,6 +41,7 @@ def predict_and_save_assessment(
                 full_name=patient_info.full_name,
                 date_of_birth=patient_info.date_of_birth,
                 medical_record_number=patient_info.medical_record_number,
+                cpf=patient_info.cpf,
                 created_by_user_id=current_user.id
             )
             db.add(patient)

@@ -114,7 +114,8 @@ export const apiService = {
       formData.append('full_name', patientInfo.full_name);
       formData.append('date_of_birth', patientInfo.date_of_birth);
       formData.append('medical_record_number', patientInfo.medical_record_number);
-      
+      formData.append('cpf', patientInfo.cpf);
+
       // Adiciona o arquivo de imagem
       formData.append('file', imageFile);
 

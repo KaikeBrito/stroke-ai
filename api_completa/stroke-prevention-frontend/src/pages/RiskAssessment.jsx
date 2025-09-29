@@ -22,7 +22,7 @@ const initialState = {
   full_name: '', date_of_birth: '', medical_record_number: '', age: '',
   gender: '', hypertension: '', heart_disease: '', ever_married: '',
   work_type: '', residence_type: '', avg_glucose_level: '',
-  bmi: '', smoking_status: ''
+  bmi: '', smoking_status: '', cpf: ''
 };
 
 // Função auxiliar para calcular a idade a partir da data de nascimento
@@ -56,15 +56,15 @@ export function RiskAssessment() {
       return;
     }
     const debounceTimeout = setTimeout(async () => {
-      setIsLoading(true); // Ativa o loading durante a busca
+      setIsLoading(true);
       setError(null);
       try {
         const results = await apiService.searchPatients(searchQuery);
         setSearchResults(results);
       } catch (err) {
-        setError("Falha ao buscar pacientes: " + err.message); // Captura erros
+        setError("Falha ao buscar pacientes: " + err.message); 
       } finally {
-        setIsLoading(false); // Desativa o loading ao final
+        setIsLoading(false);
       }
     }, 500);
 
@@ -86,7 +86,8 @@ export function RiskAssessment() {
       full_name: patient.full_name || '',
       date_of_birth: patient.date_of_birth || '', 
       medical_record_number: patient.medical_record_number || '',
-      age: age,
+      age: age || '',
+      cpf: patient.cpf || '',
       gender: patient.gender || '',
       hypertension: patient.hypertension !== undefined ? String(patient.hypertension) : '',
       heart_disease: patient.heart_disease !== undefined ? String(patient.heart_disease) : '',
@@ -125,7 +126,7 @@ export function RiskAssessment() {
 
     try {
       const requestData = {
-        patient_info: { full_name: formData.full_name, date_of_birth: formData.date_of_birth, medical_record_number: formData.medical_record_number },
+        patient_info: { full_name: formData.full_name, date_of_birth: formData.date_of_birth, medical_record_number: formData.medical_record_number, cpf: formData.cpf },
         clinical_data: {
           gender: formData.gender, hypertension: parseInt(formData.hypertension), heart_disease: parseInt(formData.heart_disease),
           ever_married: formData.ever_married, work_type: formData.work_type, residence_type: formData.residence_type,
@@ -209,6 +210,7 @@ export function RiskAssessment() {
                               {searchResults.map((patient) => (
                                 <li key={patient.medical_record_number} className="p-3 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer" onClick={() => handleSelectPatient(patient)}>
                                   <p className="font-semibold">{patient.full_name}</p>
+                                  <p className="text-sm text-muted-foreground">{patient.cpf}</p>
                                   <p className="text-sm text-muted-foreground">MRN: {patient.medical_record_number}</p>
                                 </li>
                               ))}
@@ -222,6 +224,10 @@ export function RiskAssessment() {
                         <div>
                           <Label>Nome Completo</Label>
                           <Input value={formData.full_name} disabled />
+                        </div>
+                        <div>
+                          <Label>CPF</Label>
+                          <Input value={formData.cpf} disabled />
                         </div>
                          <div>
                           <Label>Nº do Prontuário (MRN)</Label>
@@ -249,6 +255,10 @@ export function RiskAssessment() {
                       <Label htmlFor="date_of_birth_manual">Data de Nascimento *</Label>
                       <Input id="date_of_birth_manual" type="date" value={formData.date_of_birth} onChange={(e) => handleInputChange('date_of_birth', e.target.value)} required />
                     </div>
+                    <div>
+                    <Label htmlFor="cpf">CPF *</Label>
+                    <Input id="cpf" placeholder="000.000.000-00" value={formData.cpf} onChange={(e) => handleInputChange('cpf', e.target.value)} required />
+                  </div>
                     <div>
                       <Label htmlFor="medical_record_number_manual">Nº do Prontuário (MRN) *</Label>
                       <Input id="medical_record_number_manual" placeholder="Identificador único do paciente" value={formData.medical_record_number} onChange={(e) => handleInputChange('medical_record_number', e.target.value)} required />

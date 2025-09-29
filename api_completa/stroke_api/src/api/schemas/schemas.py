@@ -1,6 +1,7 @@
 # api/schemas.py
 
 from datetime import date, datetime
+import re
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Any
 from typing import List, Dict
@@ -77,6 +78,15 @@ class PatientInfo(BaseModel):
     full_name: str = Field(..., description="Nome completo do paciente.")
     date_of_birth: date = Field(..., description="Data de nascimento do paciente (AAAA-MM-DD).")
     medical_record_number: str = Field(..., description="Número único do prontuário do paciente (MRN).")
+    cpf: str = Field(..., description="CPF do paciente (apenas números ou formatado).")
+    @field_validator('cpf')
+    def validate_and_clean_cpf(cls, v):
+        """Remove a formatação e valida se contém 11 dígitos."""
+        # Remove pontos e traços
+        cleaned_cpf = re.sub(r'[.\-]', '', v)
+        if len(cleaned_cpf) != 11 or not cleaned_cpf.isdigit():
+            raise ValueError('CPF inválido. Deve conter 11 dígitos numéricos.')
+        return cleaned_cpf
 
 class ClinicalData(BaseModel):
     """Schema para os dados clínicos usados pelo modelo."""
@@ -110,6 +120,7 @@ class PatientPublic(BaseModel):
     full_name: str
     date_of_birth: date 
     medical_record_number: str
+    cpf: str 
 
     class Config:
         from_attributes = True
