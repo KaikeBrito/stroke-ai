@@ -1,28 +1,35 @@
-# Arquivo: .gitignore
+# .dockerignore
 
-# Arquivos de Ambiente (NUNCA envie senhas para o GitHub!)
+# Ignorar o Git
+.git
+.gitignore
+
+# Ignorar o arquivo de ambiente local (usaremos as variáveis da Railway)
 .env
-.env.*
-*.env
 
-# Dependências e Cache do Python
-__pycache__/
+# Ignorar dependências e cache do Node.js (se houver)
+node_modules
+dist
+.npm
+
+# Ignorar dependências e cache do Python
+__pycache__
 *.pyc
-.pytest_cache/
 venv/
-/venv/
+.venv/
 
-# Dependências e Cache do Node.js/Vite
-node_modules/
-.vite/
-dist/
-.npm/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
+# Ignorar pastas de dados e notebooks (NÃO são necessários para a API rodar)
+dados/
+dados_processados/
+images/
+notebooks/
+knn_classification/
+lgbm/
+modelagem_dataset/
+random_forest/
+regressao_logistica/
 
-# Arquivos de IDE e Sistema Operacional
+# Ignorar arquivos de IDE e SO
 .vscode/
 .idea/
 .DS_Store
