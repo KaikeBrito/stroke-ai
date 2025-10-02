@@ -1,12 +1,12 @@
+# Instala dependências de compilação e as dependências Python
 FROM python:3.11.9-slim-bookworm AS builder
 
-# Define variáveis de ambiente para otimizar o Python em contêineres
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 
 WORKDIR /app
 
-# Instala as dependências de sistema para COMPILAÇÃO (os pacotes -dev)
+# Instala as dependências de sistema para COMPILAÇÃO
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libcairo2-dev \
@@ -15,38 +15,40 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-# Copia APENAS o arquivo de requisitos para otimizar o cache
+# Copia e instala as dependências Python
 COPY requirements.txt .
-
-# Instala as dependências Python
 RUN pip install --no-cache-dir -r requirements.txt
 
 
 # --- ESTÁGIO 2: "A APLICAÇÃO FINAL" ---
-# Começamos de novo com uma imagem limpa e leve
+# Imagem final, leve, apenas com o necessário para rodar
 FROM python:3.11.9-slim-bookworm
 
 WORKDIR /app
 
-# Instala apenas as bibliotecas de sistema para EXECUÇÃO (sem os -dev)
-# CORREÇÃO FINAL: Usando os nomes de pacote de runtime corretos
+# Instala apenas as bibliotecas de sistema para EXECUÇÃO
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libgirepository-1.0-1 \
     libpango-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copia o ambiente virtual com as bibliotecas já instaladas do estágio "builder"
-# Esta é a etapa de "transplante" que acelera o build
+# Copia as bibliotecas Python já instaladas do estágio "builder"
 COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
 COPY --from=builder /usr/local/bin /usr/local/bin
 
-# Copia APENAS a pasta 'src' com o código-fonte da sua API
-COPY src/ .
+# --- MUDANÇAS PRINCIPAIS AQUI ---
 
+# 1. Copia toda a pasta 'src' para dentro de uma pasta 'src' no contêiner.
+#    Isso mantém a estrutura do seu projeto intacta.
+COPY src/ /app/src
+
+# 2. Define o PYTHONPATH para a raiz do projeto (/app).
+#    Agora o Python vai procurar pacotes a partir daqui (ex: o pacote 'src').
 ENV PYTHONPATH /app
 
 EXPOSE 8000
 
-# Comando final para iniciar a aplicação. Agora não precisa mais do PYTHONPATH aqui.
-CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port $PORT"]
+# 3. Executa o Uvicorn com o caminho completo do módulo.
+#    "Execute a app que está em src -> api -> main". Isso é 100% explícito.
+CMD ["sh", "-c", "uvicorn src.api.main:app --host 0.0.0.0 --port $PORT"]
