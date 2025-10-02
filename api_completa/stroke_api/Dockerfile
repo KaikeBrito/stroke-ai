@@ -44,8 +44,9 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # Copia APENAS a pasta 'src' com o código-fonte da sua API
 COPY src/ .
 
-# Expõe a porta que a aplicação irá rodar
+ENV PYTHONPATH /app
+
 EXPOSE 8000
 
-# O comando final para iniciar a aplicação, garantindo que $PORT seja interpretado
-CMD ["sh", "-c", "PYTHONPATH=. uvicorn api.main:app --host 0.0.0.0 --port $PORT"]
+# Comando final para iniciar a aplicação. Agora não precisa mais do PYTHONPATH aqui.
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "$PORT"]
