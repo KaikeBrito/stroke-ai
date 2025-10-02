@@ -1,5 +1,4 @@
-// src/pages/AnalysisHistory.jsx (ou PatientReport.jsx)
-
+// src/pages/AnalysisHistory.jsx
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table';
@@ -7,8 +6,7 @@ import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 import { LoadingSpinner } from '../components/ui/LoadingSpinner';
 import { StatusBadge } from '../components/ui/StatusBadge';
-import { AlertTriangle, Search, ArrowLeft } from 'lucide-react';
-// << 1. IMPORTAR COMPONENTES DE ABAS >>
+import { AlertTriangle, Search, ArrowLeft, FileDown } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import { apiService } from '../services/apiService';
 
@@ -16,8 +14,8 @@ export function AnalysisHistory() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [selectedPatient, setSelectedPatient] = useState(null);
-  
-  // << 2. ESTADOS SEPARADOS PARA CADA TIPO DE HISTÓRICO >>
+  const [isDownloading, setIsDownloading] = useState(false);
+
   const [imageHistory, setImageHistory] = useState([]);
   const [clinicalHistory, setClinicalHistory] = useState([]);
   
@@ -49,7 +47,6 @@ export function AnalysisHistory() {
     setIsLoading(true);
     setError(null);
     try {
-      // << 3. BUSCAR OS DOIS HISTÓRICOS EM PARALELO >>
       const [imageData, clinicalData] = await Promise.all([
         apiService.getHistoryForPatient(patient.id),
         apiService.getClinicalHistoryForPatient(patient.id)
@@ -63,6 +60,19 @@ export function AnalysisHistory() {
     }
   };
   
+  const handleGenerateReport = async () => {
+    if (!selectedPatient) return;
+    setIsDownloading(true);
+    setError(null);
+    try {
+      await apiService.downloadPatientReport(selectedPatient.id);
+    } catch (err) {
+      setError("Falha ao gerar o relatório: " + err.message);
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   const handleGoBack = () => {
     setSelectedPatient(null);
     setImageHistory([]);
@@ -75,10 +85,15 @@ export function AnalysisHistory() {
   // Se um paciente foi selecionado, mostra o relatório completo com abas
   if (selectedPatient) {
     return (
-      <div className="space-y-8">
-        <Button variant="outline" onClick={handleGoBack} className="flex items-center gap-2">
-          <ArrowLeft className="h-4 w-4" /> Voltar para a busca
-        </Button>
+      <div className="space-y-8 animate-in fade-in-50">
+        <div className="flex gap-2">
+            <Button variant="outline" onClick={handleGoBack}>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para a busca
+            </Button>
+            <Button onClick={handleGenerateReport} disabled={isDownloading}>
+                {isDownloading ? <><LoadingSpinner size="sm" className="mr-2" /> Gerando...</> : <><FileDown className="h-4 w-4 mr-2" /> Gerar Relatório PDF</>}
+            </Button>
+        </div>
         
         <div>
           <h1 className="text-3xl font-bold">Histórico Completo do Paciente</h1>
@@ -168,38 +183,43 @@ export function AnalysisHistory() {
     );
   }
 
-  // Se nenhum paciente foi selecionado, mostra a interface de busca (código inalterado)
+  // Se nenhum paciente foi selecionado, mostra a interface de busca
   return (
-     <div className="space-y-8">
+    <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">Consultar Histórico do Paciente</h1>
         <p className="text-muted-foreground mt-2">
-          Busque por nome ou número de prontuário para ver o histórico completo.
+          Busque por nome, CPF ou prontuário para ver o histórico e gerar relatórios.
         </p>
       </div>
-      <div className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input 
-            placeholder="Digite o nome ou MRN do paciente..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
-        {isLoading && <LoadingSpinner />}
-        {error && <p className="text-red-500">{error}</p>}
-        <div className="space-y-2">
-          {searchResults.map((patient) => (
-            <Card key={patient.id} className="hover:bg-accent transition-colors">
-              <CardHeader className="cursor-pointer" onClick={() => handleSelectPatient(patient)}>
-                <CardTitle className="text-lg">{patient.full_name}</CardTitle>
-                <CardDescription>MRN: {patient.medical_record_number}</CardDescription>
-              </CardHeader>
-            </Card>
-          ))}
-        </div>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Buscar Paciente</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input 
+              placeholder="Digite o nome, CPF ou MRN do paciente..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          {isLoading && <div className="flex justify-center mt-4"><LoadingSpinner /></div>}
+          {error && <p className="text-red-500 mt-2">{error}</p>}
+          <div className="space-y-2 mt-4">
+            {searchResults.map((patient) => (
+              <Card key={patient.id} className="hover:bg-accent transition-colors">
+                <CardHeader className="cursor-pointer p-4" onClick={() => handleSelectPatient(patient)}>
+                  <CardTitle className="text-base">{patient.full_name}</CardTitle>
+                  <CardDescription>MRN: {patient.medical_record_number}</CardDescription>
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
