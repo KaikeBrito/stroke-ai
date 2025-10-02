@@ -31,7 +31,7 @@ async def predict_from_image_and_save(
     full_name: str = Form(..., description="Nome completo do paciente."),
     date_of_birth: date = Form(..., description="Data de nascimento (AAAA-MM-DD)."),
     medical_record_number: str = Form(..., description="Número do prontuário (MRN)."),
-    
+    cpf: str = Form(..., description="CPF do paciente."),
     db: Session = Depends(get_db),
     assets: ImageModelLoader = Depends(get_image_model_assets),
     current_user: User = Depends(get_current_user)
@@ -54,6 +54,7 @@ async def predict_from_image_and_save(
                 full_name=full_name,
                 date_of_birth=date_of_birth,
                 medical_record_number=medical_record_number,
+                cpf=cpf,
                 created_by_user_id=current_user.id
             )
             db.add(patient)
