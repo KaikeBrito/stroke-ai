@@ -30,6 +30,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libcairo2 \
     libgirepository-1.0-1 \
+    libgl1-mesa-glx \
     libpango-1.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
