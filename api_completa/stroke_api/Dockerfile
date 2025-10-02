@@ -49,4 +49,4 @@ ENV PYTHONPATH /app
 EXPOSE 8000
 
 # Comando final para iniciar a aplicação. Agora não precisa mais do PYTHONPATH aqui.
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "$PORT"]
+CMD ["sh", "-c", "uvicorn api.main:app --host 0.0.0.0 --port $PORT"]
