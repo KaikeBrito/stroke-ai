@@ -1,10 +1,10 @@
 # api/main.py
 
+import sys
 from fastapi.concurrency import asynccontextmanager, run_in_threadpool
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Path
 from fastapi.middleware.cors import CORSMiddleware
-
 from utils.image_model_loader import ImageModelLoader
 from utils.model_loader import ModelLoader
 from routers.detection_router import router as detection_router
@@ -16,6 +16,9 @@ from routers.dashboard_router import router as dashboard_router
 from routers.history_router import router as history_router
 from routers.patient_router import router as patient_router
 from routers.report_router import router as report_router
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.append(str(PROJECT_ROOT))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
