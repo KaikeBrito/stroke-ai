@@ -1,49 +1,40 @@
-# Dockerfile
+# Dockerfile (Versão Final Otimizada para Caching)
 
-# --- ESTÁGIO 1: BUILDER ---
-# Instala todas as dependências pesadas de compilação
-FROM python:3.11-slim AS builder
+# Usamos uma imagem base específica e estável do Python 3.11
+FROM python:3.11.9-slim-bookworm
 
+# Variáveis de ambiente para otimizar o Python em contêineres
+ENV PYTHONDONTWRITEBYTECODE 1
+ENV PYTHONUNBUFFERED 1
+
+# Define o diretório de trabalho
 WORKDIR /app
 
-# Instala as dependências de sistema (o "motor" Cairo)
-RUN apt-get update && apt-get install -y \
+# Instala as dependências de sistema (o "motor" Cairo).
+# Esta camada será armazenada em cache e raramente precisará ser executada novamente.
+RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     libcairo2-dev \
-    libpango1.0-dev \
     libgirepository1.0-dev \
+    libpango1.0-dev \
     pkg-config \
-    --no-install-recommends && \
-    rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/*
 
-# Copia o arquivo de requisitos (agora da raiz do contexto) e instala as dependências
+# Copia APENAS o arquivo de requisitos primeiro.
+# Isso cria uma camada separada que só será invalidada se o requirements.txt mudar.
 COPY requirements.txt .
+
+# Instala as dependências Python.
+# Esta é a camada mais pesada e que mais se beneficiará do cache.
 RUN pip install --no-cache-dir -r requirements.txt
 
-
-# --- ESTÁGIO 2: PRODUÇÃO ---
-# Cria a imagem final, muito mais leve
-FROM python:3.11-slim
-
-WORKDIR /app
-
-# Apenas instala as bibliotecas de sistema necessárias para RODAR
-RUN apt-get update && apt-get install -y \
-    libcairo2 \
-    libpango-1.0-0 \
-    libgobject-2.0-0 \
-    --no-install-recommends && \
-    rm -rf /var/lib/apt/lists/*
-
-# Copia o ambiente virtual com as bibliotecas já instaladas do estágio anterior
-COPY --from=builder /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
-COPY --from=builder /usr/local/bin /usr/local/bin
-
-# Copia APENAS a pasta 'src' com o código-fonte da sua API
+# Agora, com as dependências já em cache, copia o resto do código da sua aplicação.
+# Se você alterar apenas seu código Python, o build começará a partir daqui,
+# tornando o processo extremamente rápido.
 COPY src/ .
 
-# Expõe a porta que a API irá rodar
+# Expõe a porta em que a aplicação irá rodar
 EXPOSE 8000
 
-# Comando para iniciar a API (o caminho para o 'main:app' agora está correto)
+# O comando para iniciar a aplicação
 CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
