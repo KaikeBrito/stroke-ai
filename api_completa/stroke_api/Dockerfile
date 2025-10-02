@@ -51,4 +51,4 @@ EXPOSE 8000
 
 # 3. Executa o Uvicorn com o caminho completo do módulo.
 #    "Execute a app que está em src -> api -> main". Isso é 100% explícito.
-CMD ["sh", "-c", "uvicorn src.api.main:app --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "cd /app/src/api && uvicorn main:app --host 0.0.0.0 --port $PORT"]
