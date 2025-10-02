@@ -1,5 +1,5 @@
 from utils.database import engine, Base
-from config.logging_config import logger
+from configuration.logging_config import logger
 from entities.user import User
 from entities.clinical_prediction import ClinicalPrediction
 from entities.image_analysis import ImageAnalysis

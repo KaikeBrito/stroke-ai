@@ -8,7 +8,7 @@ from xhtml2pdf import pisa
 from datetime import datetime
 
 from entities.patient import Patient
-from config.app_config import SRC_DIR
+from configuration.app_config import SRC_DIR
 
 def generate_patient_report_pdf(db: Session, patient_id: int) -> bytes:
     """

@@ -5,7 +5,7 @@ import io
 import cv2
 import tensorflow as tf
 from tensorflow.keras.applications.efficientnet import preprocess_input
-from config.logging_config import logger
+from configuration.logging_config import logger
 
 def preprocess_image(image_bytes: bytes, target_width: int, target_height: int) -> np.ndarray:
     """Pré-processa a imagem em bytes para o formato exato esperado pelo modelo."""
