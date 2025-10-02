@@ -48,4 +48,4 @@ COPY src/ .
 EXPOSE 8000
 
 # O comando final para iniciar a aplicação, garantindo que $PORT seja interpretado
-CMD ["sh", "-c", "PYTHONPATH=src uvicorn api.main:app --host 0.0.0.0 --port $PORT"]
+CMD ["sh", "-c", "PYTHONPATH=. uvicorn api.main:app --host 0.0.0.0 --port $PORT"]
