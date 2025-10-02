@@ -9,7 +9,7 @@ from utils.image_model_loader import ImageModelLoader
 from utils.dependencies import get_image_model_assets
 from schemas.schemas import ImagePredictionResponse # O schema de resposta não muda
 from services.image_processing import preprocess_image, get_visual_analysis
-from config.config import IMG_WIDTH, IMG_HEIGHT
+from config.app_config import IMG_WIDTH, IMG_HEIGHT
 from config.logging_config import logger
 
 from sqlalchemy.orm import Session

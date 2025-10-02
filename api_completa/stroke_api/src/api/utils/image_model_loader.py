@@ -1,6 +1,6 @@
 # utils/image_model_loader.py
 import tensorflow as tf
-from config.config import MODEL_DIR, DETECTION_MODEL_FILE, CLASS_NAMES
+from config.app_config import MODEL_DIR, DETECTION_MODEL_FILE, CLASS_NAMES
 from config.logging_config import logger
 import os
 
