@@ -48,6 +48,4 @@ COPY src/ .
 EXPOSE 8000
 
 # O comando final para iniciar a aplicação, garantindo que $PORT seja interpretado
-COPY start.sh .
-RUN chmod +x start.sh
-CMD ["./start.sh"]
+CMD uvicorn api.main:app --host 0.0.0.0 --port $PORT
