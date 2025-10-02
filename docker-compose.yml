@@ -1,0 +1,22 @@
+version: "3.8"
+
+services:
+  api:
+    # Se já tiver sua imagem pronta, use `image:` em vez de `build:`
+    build: .
+    container_name: api_xgboost
+    restart: unless-stopped
+
+    # Mapeia porta 8000 do host → 8000 do container
+    ports:
+      - "8000:8000"
+
+    # Monta o log local dentro do container (opcional)
+    volumes:
+      - ./api_teste/api.log:/app/api.log
+
+    # Variáveis de ambiente (você pode movê-las para um .env)
+    environment:
+      - MODEL_PATH=/app/models/xgb_model_classification_real.pkl
+      - LOG_PATH=/app/api.log
+      - PORT=8000
