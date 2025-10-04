@@ -5,7 +5,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from utils.lifespan import lifespan
+from utils.database import create_db_and_tables
 from utils.image_model_loader import ImageModelLoader
 from utils.model_loader import ModelLoader
 
@@ -19,7 +19,24 @@ from routers.history_router import router as history_router
 from routers.patient_router import router as patient_router
 from routers.report_router import router as report_router
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Controla o que acontece quando a aplicação inicia e quando encerra.
+    """
+    print("--- INICIANDO APLICAÇÃO ---")
     
+    create_db_and_tables()
+    
+    print("--- Carregando todos os modelos e assets... ---")
+    app.state.model_assets = await run_in_threadpool(ModelLoader)
+    app.state.image_model_assets = await run_in_threadpool(ImageModelLoader)
+    print("--- Carregamento de modelos concluído. ---")
+    
+    yield
+
+    print("--- ENCERRANDO APLICAÇÃO... ---")
+       
 # --- Inicializa o FastAPI ---
 app = FastAPI(
     title="Stroke Prediction API",
