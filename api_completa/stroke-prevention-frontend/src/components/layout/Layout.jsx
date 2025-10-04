@@ -16,8 +16,14 @@ export function Layout({ children, onLogout, user }) {
       window.removeEventListener('locationchange', updatePath);
     };
   }, []);
+
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
+  };
+
+  // Nova função para fechar o sidebar, será passada como prop
+  const closeSidebar = () => {
+    setIsSidebarOpen(false);
   };
 
   useEffect(() => {
@@ -33,7 +39,6 @@ export function Layout({ children, onLogout, user }) {
 
   return (
     <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
-      {/* ATUALIZADO: Passa 'onLogout' para o Header */}
       <Header 
         onMenuToggle={toggleSidebar} 
         isMenuOpen={isSidebarOpen} 
@@ -42,7 +47,11 @@ export function Layout({ children, onLogout, user }) {
       />
       
       <div className="flex">
-        <Sidebar isOpen={isSidebarOpen} currentPath={currentPath} />
+        <Sidebar 
+          isOpen={isSidebarOpen} 
+          currentPath={currentPath} 
+          onLinkClick={closeSidebar} // Passando a função
+        />
         
         {/* Overlay para mobile */}
         {isSidebarOpen && (

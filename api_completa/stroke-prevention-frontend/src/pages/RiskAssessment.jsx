@@ -188,7 +188,7 @@ export function RiskAssessment() {
               
               {/* Seção de Identificação Dinâmica */}
               <div className="space-y-2 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800 relative">
-                 <div className="flex justify-between items-center mb-2">
+                 <div className="flex flex-wrap sm:flex-row sm:items-center sm:justify-between mb-2">
                     <h3 className="font-semibold text-lg flex items-center gap-2">
                       <UserIcon className="h-5 w-5"/>
                       Identificação do Paciente

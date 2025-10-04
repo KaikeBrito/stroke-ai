@@ -1,7 +1,4 @@
 body {
-  /* Impede que a biblioteca adicione uma margem que quebra o layout do header e do conteúdo */
   margin-right: 0 !important;
-  
-  /* Garante que o overflow seja controlado pelo nosso layout principal e não pela biblioteca */
-  overflow: visible !important;
+  overflow-y: scroll;
 }
