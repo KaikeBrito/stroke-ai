@@ -3,7 +3,7 @@ import joblib
 from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import OneHotEncoder
 
-from config.config import MODEL_DIR, MODEL_FILE, SCALER_FILE, IMPUTER_FILE, ENCODER_FILE, FEATURES_FILE, SHAP_FILE
+from configuration.app_config import MODEL_DIR, MODEL_FILE, SCALER_FILE, IMPUTER_FILE, ENCODER_FILE, FEATURES_FILE, SHAP_FILE
 
 class ModelLoader:
     """
