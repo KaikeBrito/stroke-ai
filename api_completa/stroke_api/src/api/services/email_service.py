@@ -7,6 +7,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
+
 # Configuração para o serviço de e-mail (usando variáveis de ambiente)
 conf = ConnectionConfig(
     MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
@@ -14,8 +16,8 @@ conf = ConnectionConfig(
     MAIL_FROM=os.getenv("MAIL_FROM"),
     MAIL_PORT=int(os.getenv("MAIL_PORT", 465)),
     MAIL_SERVER=os.getenv("MAIL_SERVER"),
-    MAIL_STARTTLS=True,
-    MAIL_SSL_TLS=False,
+    MAIL_STARTTLS=False,
+    MAIL_SSL_TLS=True,
     USE_CREDENTIALS=True,
     VALIDATE_CERTS=True
 )
@@ -25,7 +27,7 @@ async def send_verification_email(email: EmailStr, token: str):
     Envia um e-mail de verificação para o usuário com um link contendo o token.
     """
     # Você deve substituir a URL base pela URL do seu frontend
-    verification_url = f"http://localhost:8000/auth/verify-email?token={token}"
+    verification_url = f"{FRONTEND_URL}/auth/verify-email?token={token}"
 
     # Crie um template HTML bonito para seu e-mail
     html_content = f"""
@@ -56,7 +58,7 @@ async def send_password_reset_email(email: EmailStr, token: str):
     Envia um e-mail de redefinição de senha para o usuário.
     """
     # A URL deve apontar para a PÁGINA DO SEU FRONTEND de redefinição de senha
-    reset_url = f"http://localhost:5173/reset-password?token={token}"
+    reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
 
     html_content = f"""
     <html>
