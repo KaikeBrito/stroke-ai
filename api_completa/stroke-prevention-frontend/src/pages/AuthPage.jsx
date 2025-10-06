@@ -261,18 +261,76 @@ function ResetPasswordForm({ token, onSwitchToLogin }) {
 }
 
 
-// --- MAIN AUTH PAGE COMPONENT ---
-export default function AuthPage({ onLoginSuccess }) {
-  const [view, setView] = useState('login'); // 'login', 'register', 'forgotPassword', 'resetPassword'
-  const [resetToken, setResetToken] = useState(null);
+function EmailVerification({ token, onVerificationSuccess, onVerificationFail }) {
+  const [status, setStatus] = useState('verifying'); // 'verifying', 'success', 'error'
+  const [message, setMessage] = useState('Verificando sua conta...');
 
-  // Verifica se a URL contém um token de redefinição
+  useEffect(() => {
+    if (!token) {
+      setStatus('error');
+      setMessage('Token de verificação não encontrado.');
+      return;
+    }
+
+    const verifyToken = async () => {
+      try {
+        const response = await apiService.verifyEmail(token);
+        setStatus('success');
+        setMessage(response.message || 'E-mail verificado com sucesso! Redirecionando para o login...');
+        
+        // Aguarda um pouco para o usuário ler a mensagem e depois redireciona
+        setTimeout(() => {
+          onVerificationSuccess();
+        }, 3000);
+
+      } catch (err) {
+        setStatus('error');
+        setMessage(err.message || 'Falha na verificação. O token pode ser inválido ou ter expirado.');
+        
+        // Permite que o usuário tente ir para o login manualmente
+        setTimeout(() => {
+            onVerificationFail();
+        }, 5000);
+      }
+    };
+
+    verifyToken();
+  }, [token, onVerificationSuccess, onVerificationFail]);
+
+  return (
+    <div className="animate-fade-in text-center">
+      {status === 'verifying' && <LoaderCircle className="h-8 w-8 mx-auto animate-spin text-blue-600" />}
+      {status === 'success' && <CheckCircle className="h-8 w-8 mx-auto text-green-500" />}
+      {status === 'error' && <AlertCircle className="h-8 w-8 mx-auto text-red-500" />}
+      <p className="mt-4 text-lg font-medium text-gray-800 dark:text-gray-200">{message}</p>
+    </div>
+  );
+}
+
+// --- DENTRO DO COMPONENTE AuthPage ---
+export default function AuthPage({ onLoginSuccess }) {
+  // ADICIONE 'emailVerification' ÀS POSSÍVEIS VIEWS
+  const [view, setView] = useState('login'); // 'login', 'register', 'forgotPassword', 'resetPassword', 'emailVerification'
+  
+  // O token pode ser tanto para reset quanto para verificação
+  const [actionToken, setActionToken] = useState(null);
+
+  // useEffect ATUALIZADO
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token');
+    const path = window.location.pathname;
+
     if (token) {
-      setResetToken(token);
-      setView('resetPassword');
+      setActionToken(token);
+      // Limpa a URL para não deixar o token visível
+      window.history.pushState({}, '', window.location.pathname.split('?')[0]); 
+
+      if (path.includes('/reset-password')) {
+        setView('resetPassword');
+      } else if (path.includes('/verify-email')) {
+        setView('emailVerification');
+      }
     }
   }, []);
 
@@ -280,6 +338,7 @@ export default function AuthPage({ onLoginSuccess }) {
     alert("Funcionalidade de Login com Google a ser implementada!");
   };
 
+  // renderView ATUALIZADO
   const renderView = () => {
     switch (view) {
       case 'register':
@@ -287,10 +346,16 @@ export default function AuthPage({ onLoginSuccess }) {
       case 'forgotPassword':
         return <ForgotPasswordForm onSwitchToLogin={() => setView('login')} />;
       case 'resetPassword':
-        return <ResetPasswordForm token={resetToken} onSwitchToLogin={() => {
-            window.history.pushState({}, '', window.location.pathname); // Limpa a URL
-            setView('login');
-        }} />;
+        return <ResetPasswordForm token={actionToken} onSwitchToLogin={() => setView('login')} />;
+      // NOVO CASO PARA VERIFICAÇÃO DE E-MAIL
+      case 'emailVerification':
+        return (
+          <EmailVerification 
+            token={actionToken}
+            onVerificationSuccess={() => setView('login')}
+            onVerificationFail={() => setView('login')} // Volta ao login mesmo em caso de falha
+          />
+        );
       case 'login':
       default:
         return (

@@ -70,6 +70,11 @@ export const apiService = {
     throw new Error('Resposta de login inválida da API.');
   },
 
+  async verifyEmail(token) {
+    const response = await api.get(`/auth/verify-email?token=${token}`);
+    return response.data;
+  },
+  
   async getCurrentUser() {
     const response = await api.get('/auth/me'); 
     return response.data;
