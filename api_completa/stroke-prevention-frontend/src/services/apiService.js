@@ -48,11 +48,12 @@ api.interceptors.response.use(
   }
 );
 
+
 // Serviços da API
 export const apiService = {
 
 // --- SERVIÇOS DE AUTENTICAÇÃO E USUÁRIOS ---
-  async register(userData) {
+ async register(userData) {
     const response = await api.post('/auth/register', userData, {
       headers: { 'Content-Type': 'application/json' },
     });
@@ -73,6 +74,17 @@ export const apiService = {
     const response = await api.get('/auth/me'); 
     return response.data;
   },  
+
+  async forgotPassword(email) {
+    const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+
+  async resetPassword(token, new_password) {
+    const response = await api.post('/auth/reset-password', { token, new_password });
+    return response.data;
+  },
+
   
   // Verificar saúde da API
   async checkHealth() {
