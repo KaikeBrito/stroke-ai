@@ -24,8 +24,9 @@ def get_stats(
     Calcula e retorna as estatísticas agregadas do sistema para o dashboard.
     Acesso restrito a administradores.
     """
+    allowed_roles = [UserRole.ADMIN, UserRole.DOCTOR]
     # Boa prática: Apenas administradores podem ver as estatísticas gerais
-    if current_user.role != UserRole.ADMIN:
+    if current_user.role not in allowed_roles:
         raise HTTPException(status_code=403, detail="Acesso não autorizado.")
         
     stats = get_dashboard_statistics(db)

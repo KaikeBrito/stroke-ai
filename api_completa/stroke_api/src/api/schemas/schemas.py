@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 import re
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional, Any
 from typing import List, Dict
 
@@ -244,3 +244,10 @@ class ImageAnalysisRequest(BaseModel):
 class ClinicalPredictionRequest(BaseModel):
     patient_info: PatientCreate
     prediction_info: ClinicalPredictionCreate # O schema que você já tinha
+
+class PasswordResetRequest(BaseModel):
+    email: EmailStr
+
+class PasswordReset(BaseModel):
+    token: str
+    new_password: str
