@@ -1,15 +1,16 @@
-# utils/email_service.py
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 from pydantic import EmailStr
-from typing import List
 import os
 from dotenv import load_dotenv
 
+# Carrega as variáveis de ambiente do ficheiro .env (para desenvolvimento local)
 load_dotenv()
 
+# --- LÊ A URL DO FRONTEND A PARTIR DAS VARIÁVEIS DE AMBIENTE ---
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
-# Configuração para o serviço de e-mail (usando variáveis de ambiente)
+
+# --- CONFIGURAÇÃO DE CONEXÃO PARA SERVIÇOS SMTP (PREPARADO PARA SENDGRID) ---
 conf = ConnectionConfig(
     MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
     MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
@@ -24,21 +25,18 @@ conf = ConnectionConfig(
 
 async def send_verification_email(email: EmailStr, token: str):
     """
-    Envia um e-mail de verificação para o usuário com um link contendo o token.
+    Envia um e-mail de verificação para o utilizador.
     """
-    # Você deve substituir a URL base pela URL do seu frontend
-    verification_url = f"{FRONTEND_URL}/auth/verify-email?token={token}"
+    verification_url = f"{FRONTEND_URL}/verify-email?token={token}"
 
-    # Crie um template HTML bonito para seu e-mail
     html_content = f"""
     <html>
     <body>
         <h2>Bem-vindo ao Health AI!</h2>
-        <p>Obrigado por se registrar. Por favor, clique no link abaixo para verificar seu e-mail e ativar sua conta:</p>
+        <p>Obrigado por se registar. Por favor, clique no link abaixo para verificar o seu e-mail e ativar a sua conta:</p>
         <a href="{verification_url}" style="padding: 10px 20px; color: white; background-color: #007bff; text-decoration: none; border-radius: 5px;">
             Verificar E-mail
         </a>
-        <p>Se você não se registrou, por favor ignore este e-mail.</p>
     </body>
     </html>
     """
@@ -51,13 +49,19 @@ async def send_verification_email(email: EmailStr, token: str):
     )
 
     fm = FastMail(conf)
+    
+    # --- LOG FINAL ---
+    print(f"A tentar enviar e-mail de verificação para {email} através de {conf.MAIL_SERVER}:{conf.MAIL_PORT}")
+    
     await fm.send_message(message)
+    
+    print("Tentativa de envio de e-mail concluída.")
+
 
 async def send_password_reset_email(email: EmailStr, token: str):
     """
-    Envia um e-mail de redefinição de senha para o usuário.
+    Envia um e-mail de redefinição de senha para o utilizador.
     """
-    # A URL deve apontar para a PÁGINA DO SEU FRONTEND de redefinição de senha
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
 
     html_content = f"""
@@ -68,7 +72,6 @@ async def send_password_reset_email(email: EmailStr, token: str):
         <a href="{reset_url}" style="padding: 10px 20px; color: white; background-color: #dc3545; text-decoration: none; border-radius: 5px;">
             Redefinir Senha
         </a>
-        <p>Este link é válido por 15 minutos. Se você não solicitou uma redefinição de senha, por favor ignore este e-mail.</p>
     </body>
     </html>
     """
@@ -81,4 +84,11 @@ async def send_password_reset_email(email: EmailStr, token: str):
     )
 
     fm = FastMail(conf)
+    
+    # --- LOG FINAL ---
+    print(f"A tentar enviar e-mail de redefinição de senha para {email} através de {conf.MAIL_SERVER}:{conf.MAIL_PORT}")
+    
     await fm.send_message(message)
+    
+    print("Tentativa de envio de e-mail concluída.")
+
