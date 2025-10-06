@@ -1,15 +1,17 @@
-import { useState } from 'react';
-import { apiService } from '../services/apiService'; // O caminho para este arquivo deve estar correto
+import { useState, useEffect } from 'react';
+import { apiService } from '../services/apiService'; // Certifique-se que o caminho está correto
 import { Lock, UserPlus, Mail, User, LogIn, AlertCircle, LoaderCircle, CheckCircle } from 'lucide-react';
 
-// Um componente simples para ícones nos inputs
+// --- HELPER COMPONENT ---
 const InputIcon = ({ children }) => (
   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
     {children}
   </div>
 );
 
-function LoginForm({ onSwitchToRegister, onLoginSuccess }) {
+
+// --- LOGIN FORM COMPONENT ---
+function LoginForm({ onSwitchToRegister, onSwitchToForgotPassword, onLoginSuccess }) {
   const [formData, setFormData] = useState({ username: '', password: '' });
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,14 +26,15 @@ function LoginForm({ onSwitchToRegister, onLoginSuccess }) {
     setIsLoading(true);
     setError(null);
     try {
-      const token = await apiService.login(formData.username, formData.password);
-      onLoginSuccess(token);
+      const tokenData = await apiService.login(formData.username, formData.password);
+      onLoginSuccess(tokenData);
     } catch (err) {
       setError(err.message || "Falha no login. Verifique suas credenciais.");
     } finally {
       setIsLoading(false);
     }
-};
+  };
+
   return (
     <div className="animate-fade-in">
       <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Bem-vindo de Volta!</h2>
@@ -39,137 +42,265 @@ function LoginForm({ onSwitchToRegister, onLoginSuccess }) {
       <form onSubmit={handleSubmit} className="mt-8 space-y-6">
         <div className="relative">
           <InputIcon><User className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input
-            id="username-login"
-            name="username"
-            type="text"
-            required
-            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            placeholder="Nome de usuário"
-            value={formData.username}
-            onChange={handleChange}
-          />
+          <input id="username-login" name="username" type="text" required className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nome de usuário" value={formData.username} onChange={handleChange} />
         </div>
         <div className="relative">
           <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input
-            id="password-login"
-            name="password"
-            type="password"
-            required
-            className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white"
-            placeholder="Senha"
-            value={formData.password}
-            onChange={handleChange}
-          />
+          <input id="password-login" name="password" type="password" required className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Senha" value={formData.password} onChange={handleChange} />
         </div>
-        {error && (
-          <div className="flex items-center text-red-500 text-sm font-medium">
-            <AlertCircle className="h-4 w-4 mr-2" /> {error}
-          </div>
-        )}
+        {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
         <div>
           <button type="submit" disabled={isLoading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
             {isLoading ? <LoaderCircle className="animate-spin" /> : 'Entrar'}
           </button>
         </div>
-        <p className="text-center text-sm text-gray-600 dark:text-gray-300">
-          Não tem uma conta?{' '}
-          <button type="button" onClick={onSwitchToRegister} className="font-medium text-blue-600 hover:text-blue-500">
-            Registre-se
-          </button>
-        </p>
+        <div className="mt-6 space-y-4 text-center text-sm">
+          <div>
+            <button
+              type="button"
+              onClick={onSwitchToForgotPassword}
+              className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 transition-colors duration-200"
+            >
+              Esqueci minha senha
+            </button>
+          </div>
+
+          <div className="text-gray-600 dark:text-gray-300">
+            <span>Não tem uma conta? </span>
+            <button
+              type="button"
+              onClick={onSwitchToRegister}
+              className="font-medium text-blue-600 hover:text-blue-500 dark:text-blue-400 dark:hover:text-blue-300 transition-colors duration-200"
+            >
+              Registre-se agora
+            </button>
+          </div>
+        </div>
       </form>
     </div>
   );
 }
 
-// Componente para o formulário de Registro
-// Nenhuma alteração necessária aqui.
-function RegisterForm({ onSwitchToLogin, onLoginSuccess }) {
-  const [formData, setFormData] = useState({ username: '', email: '', password: '', full_name: '' });
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-  };
+// --- REGISTRATION FORM COMPONENT ---
+function RegisterForm({ onSwitchToLogin }) {
+    const [formData, setFormData] = useState({ username: '', email: '', password: '', full_name: '' });
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+  
+    const handleChange = (e) => {
+      const { name, value } = e.target;
+      setFormData(prev => ({ ...prev, [name]: value }));
+    };
+  
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      setIsLoading(true);
+      setError(null);
+      setSuccess(null);
+      try {
+        const response = await apiService.register(formData);
+        setSuccess(response.message || "Registro realizado com sucesso! Verifique seu e-mail para ativar a conta.");
+        
+        setTimeout(() => {
+          onSwitchToLogin(); // Redireciona para a tela de login para que o usuário possa entrar após verificar o e-mail
+        }, 4000);
+  
+      } catch (err) {
+        setError(err.message || "Falha no processo de registro.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+  
+    return (
+      <div className="animate-fade-in">
+        <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Crie sua Conta</h2>
+        <p className="text-gray-500 dark:text-gray-400 mt-2">Comece a usar o sistema de detecção de AVC.</p>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <div className="relative">
+            <InputIcon><User className="h-5 w-5 text-gray-400" /></InputIcon>
+            <input name="full_name" type="text" required placeholder="Nome Completo" value={formData.full_name} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          <div className="relative">
+            <InputIcon><UserPlus className="h-5 w-5 text-gray-400" /></InputIcon>
+            <input name="username" type="text" required placeholder="Nome de usuário" value={formData.username} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          <div className="relative">
+            <InputIcon><Mail className="h-5 w-5 text-gray-400" /></InputIcon>
+            <input name="email" type="email" required placeholder="Endereço de e-mail" value={formData.email} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          <div className="relative">
+            <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
+            <input name="password" type="password" required placeholder="Senha" value={formData.password} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
+          {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
+          <div>
+            <button type="submit" disabled={isLoading || success} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
+              {isLoading ? <LoaderCircle className="animate-spin" /> : 'Registrar'}
+            </button>
+          </div>
+          <p className="text-center text-sm text-gray-600 dark:text-gray-300">
+            Já possui uma conta?{' '}
+            <button type="button" onClick={onSwitchToLogin} className="font-medium text-blue-600 hover:text-blue-500">
+              Faça login
+            </button>
+          </p>
+        </form>
+      </div>
+    );
+  }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      // 1. Registra o usuário
-      await apiService.register(formData);
-      setSuccess("Usuário registrado! Autenticando...");
-
-      // 2. Logo em seguida, faz o login com os mesmos dados
-      const token = await apiService.login(formData.username, formData.password);
-      
-      // 3. Chama a função onLoginSuccess do App.js com o token
-      setTimeout(() => {
-         onLoginSuccess(token);
-      }, 1000); // Pequeno delay para o usuário ver a mensagem
-
-    } catch (err) {
-      setError(err.message || "Falha no processo de registro.");
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="animate-fade-in">
-      <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Crie sua Conta</h2>
-      <p className="text-gray-500 dark:text-gray-400 mt-2">Comece a usar o sistema de detecção de AVC.</p>
-      <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-        <div className="relative">
-          <InputIcon><User className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input name="full_name" type="text" required placeholder="Nome Completo" value={formData.full_name} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        <div className="relative">
-          <InputIcon><UserPlus className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input name="username" type="text" required placeholder="Nome de usuário" value={formData.username} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        <div className="relative">
-          <InputIcon><Mail className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input name="email" type="email" required placeholder="Endereço de e-mail" value={formData.email} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        <div className="relative">
-          <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input name="password" type="password" required placeholder="Senha (mínimo 8 caracteres)" value={formData.password} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-        </div>
-        {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
-        {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
-        <div>
-          <button type="submit" disabled={isLoading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
-            {isLoading ? <LoaderCircle className="animate-spin" /> : 'Registrar'}
-          </button>
-        </div>
-        <p className="text-center text-sm text-gray-600 dark:text-gray-300">
-          Já possui uma conta?{' '}
-          <button type="button" onClick={onSwitchToLogin} className="font-medium text-blue-600 hover:text-blue-500">
-            Faça login
-          </button>
-        </p>
-      </form>
-    </div>
-  );
+// --- FORGOT PASSWORD FORM COMPONENT ---
+function ForgotPasswordForm({ onSwitchToLogin }) {
+    const [email, setEmail] = useState('');
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+  
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      setIsLoading(true);
+      setError(null);
+      setSuccess(null);
+      try {
+        const response = await apiService.forgotPassword(email);
+        setSuccess(response.message || "Se uma conta com este e-mail existir, um link foi enviado.");
+      } catch (err) {
+        setError(err.message || "Ocorreu um erro. Tente novamente.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+  
+    return (
+      <div className="animate-fade-in">
+        <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Recuperar Senha</h2>
+        <p className="text-gray-500 dark:text-gray-400 mt-2">Digite seu e-mail para receber um link de redefinição.</p>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <div className="relative">
+            <InputIcon><Mail className="h-5 w-5 text-gray-400" /></InputIcon>
+            <input id="email-forgot" name="email" type="email" required className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Endereço de e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
+          {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
+          <div>
+            <button type="submit" disabled={isLoading || success} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
+              {isLoading ? <LoaderCircle className="animate-spin" /> : 'Enviar Link de Recuperação'}
+            </button>
+          </div>
+          <p className="text-center text-sm">
+            <button type="button" onClick={onSwitchToLogin} className="font-medium text-blue-600 hover:text-blue-500">
+              Voltar para o login
+            </button>
+          </p>
+        </form>
+      </div>
+    );
 }
 
-// Componente Principal da Página de Autenticação
-// ATUALIZADO para receber 'onLoginSuccess' como prop
+// --- RESET PASSWORD FORM COMPONENT ---
+function ResetPasswordForm({ token, onSwitchToLogin }) {
+    const [formData, setFormData] = useState({ newPassword: '', confirmPassword: '' });
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
+  
+    const handleChange = (e) => {
+      const { name, value } = e.target;
+      setFormData(prev => ({ ...prev, [name]: value }));
+    };
+  
+    const handleSubmit = async (e) => {
+      e.preventDefault();
+      if (formData.newPassword !== formData.confirmPassword) {
+        setError("As senhas não coincidem.");
+        return;
+      }
+      setIsLoading(true);
+      setError(null);
+      setSuccess(null);
+      try {
+        await apiService.resetPassword(token, formData.newPassword);
+        setSuccess("Senha redefinida com sucesso! Redirecionando para o login...");
+        setTimeout(() => {
+          onSwitchToLogin();
+        }, 3000);
+      } catch (err) {
+        setError(err.message || "Falha ao redefinir a senha. O token pode ser inválido ou ter expirado.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+  
+    return (
+      <div className="animate-fade-in">
+        <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Definir Nova Senha</h2>
+        <p className="text-gray-500 dark:text-gray-400 mt-2">Crie uma nova senha forte para sua conta.</p>
+        <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <div className="relative">
+              <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
+              <input name="newPassword" type="password" required placeholder="Nova Senha" value={formData.newPassword} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          <div className="relative">
+              <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
+              <input name="confirmPassword" type="password" required placeholder="Confirme a Nova Senha" value={formData.confirmPassword} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
+          </div>
+          {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
+          {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
+          <div>
+            <button type="submit" disabled={isLoading || success} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
+              {isLoading ? <LoaderCircle className="animate-spin" /> : 'Redefinir Senha'}
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+}
+
+
+// --- MAIN AUTH PAGE COMPONENT ---
 export default function AuthPage({ onLoginSuccess }) {
-  const [isLoginView, setIsLoginView] = useState(true);
+  const [view, setView] = useState('login'); // 'login', 'register', 'forgotPassword', 'resetPassword'
+  const [resetToken, setResetToken] = useState(null);
 
-  // A função local handleLoginSuccess foi REMOVIDA
-  // Agora usamos a que é passada via props pelo App.js
+  // Verifica se a URL contém um token de redefinição
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    if (token) {
+      setResetToken(token);
+      setView('resetPassword');
+    }
+  }, []);
 
   const handleGoogleLogin = () => {
     alert("Funcionalidade de Login com Google a ser implementada!");
+  };
+
+  const renderView = () => {
+    switch (view) {
+      case 'register':
+        return <RegisterForm onSwitchToLogin={() => setView('login')} />;
+      case 'forgotPassword':
+        return <ForgotPasswordForm onSwitchToLogin={() => setView('login')} />;
+      case 'resetPassword':
+        return <ResetPasswordForm token={resetToken} onSwitchToLogin={() => {
+            window.history.pushState({}, '', window.location.pathname); // Limpa a URL
+            setView('login');
+        }} />;
+      case 'login':
+      default:
+        return (
+          <LoginForm 
+            onSwitchToRegister={() => setView('register')} 
+            onSwitchToForgotPassword={() => setView('forgotPassword')} 
+            onLoginSuccess={onLoginSuccess} 
+          />
+        );
+    }
   };
 
   return (
@@ -180,13 +311,8 @@ export default function AuthPage({ onLoginSuccess }) {
           <div className="mb-8">
             <LogIn className="h-8 w-8 text-blue-600" />
           </div>
-          {/* ... */}
-          {isLoginView ? (
-            <LoginForm onSwitchToRegister={() => setIsLoginView(false)} onLoginSuccess={onLoginSuccess} />
-          ) : (
-            <RegisterForm onSwitchToLogin={() => setIsLoginView(true)} onLoginSuccess={onLoginSuccess} />
-          )}
-          {/* ... */}
+          
+          {renderView()}
 
           <div className="my-6 flex items-center">
             <div className="flex-grow border-t border-gray-300 dark:border-gray-600"></div>
