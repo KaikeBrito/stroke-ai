@@ -83,42 +83,29 @@ export function AnalysisHistory() {
   };
 
   // Se um paciente foi selecionado, mostra o relatório completo com abas
-  // Se um paciente foi selecionado, mostra o relatório completo com abas
   if (selectedPatient) {
     return (
       <div className="space-y-8 animate-in fade-in-50">
-        {/* RESPONSIVIDADE: Botões que quebram a linha em telas pequenas */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex gap-2">
             <Button variant="outline" onClick={handleGoBack}>
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                <span className="hidden sm:inline">Voltar para a busca</span>
-                <span className="sm:hidden">Voltar</span>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar para a busca
             </Button>
             <Button onClick={handleGenerateReport} disabled={isDownloading}>
-                {isDownloading ? (
-                    <><LoadingSpinner size="sm" className="mr-2" /> Gerando...</>
-                ) : (
-                    <><FileDown className="h-4 w-4 mr-2" /> 
-                    <span className="hidden sm:inline">Gerar Relatório PDF</span>
-                    <span className="sm:hidden">Gerar PDF</span>
-                    </>
-                )}
+                {isDownloading ? <><LoadingSpinner size="sm" className="mr-2" /> Gerando...</> : <><FileDown className="h-4 w-4 mr-2" /> Gerar Relatório PDF</>}
             </Button>
         </div>
         
         <div>
-          {/* RESPONSIVIDADE: Tamanho da fonte ajustado para telas menores */}
-          <h1 className="text-2xl sm:text-3xl font-bold">Histórico Completo do Paciente</h1>
-          <p className="text-xl sm:text-2xl text-muted-foreground">{selectedPatient.full_name}</p>
+          <h1 className="text-3xl font-bold">Histórico Completo do Paciente</h1>
+          <p className="text-2xl text-muted-foreground">{selectedPatient.full_name}</p>
           <p className="text-sm text-muted-foreground">MRN: {selectedPatient.medical_record_number}</p>
         </div>
 
         {isLoading ? <LoadingSpinner /> : (
           <Tabs defaultValue="image_analysis">
-            {/* RESPONSIVIDADE: Abas ficam com largura automática em telas menores */}
-            <TabsList className="grid w-full sm:w-[400px] grid-cols-2">
+            <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="image_analysis">Análises de Imagem</TabsTrigger>
-              <TabsTrigger value="risk_assessment">Avaliações de Risco</TabsTrigger>
+              <TabsTrigger value="risk_assessment">Avaliações de Risco Clínico</TabsTrigger>
             </TabsList>
 
             {/* ABA DE ANÁLISES DE IMAGEM */}
@@ -126,45 +113,28 @@ export function AnalysisHistory() {
               <Card>
                 <CardHeader><CardTitle>Resultados de Imagem</CardTitle></CardHeader>
                 <CardContent>
-                  {/* RESPONSIVIDADE: Oculta a tabela em mobile e mostra uma lista de cartões */}
-                  <div className="hidden md:block">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Data</TableHead>
-                          <TableHead>Diagnóstico</TableHead>
-                          <TableHead className="text-right">Confiança</TableHead>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Diagnóstico</TableHead>
+                        <TableHead className="text-right">Confiança</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {imageHistory.length > 0 ? imageHistory.map(analysis => (
+                        <TableRow key={analysis.id}>
+                          <TableCell>{new Date(analysis.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</TableCell>
+                          <TableCell>
+                            <StatusBadge status={analysis.has_stroke ? 'error' : 'success'}>
+                              {analysis.predicted_class}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{(analysis.confidence * 100).toFixed(1)}%</TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {imageHistory.length > 0 ? imageHistory.map(analysis => (
-                          <TableRow key={analysis.id}>
-                            <TableCell>{new Date(analysis.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</TableCell>
-                            <TableCell>
-                              <StatusBadge status={analysis.has_stroke ? 'error' : 'success'}>
-                                {analysis.predicted_class}
-                              </StatusBadge>
-                            </TableCell>
-                            <TableCell className="text-right font-mono">{(analysis.confidence * 100).toFixed(1)}%</TableCell>
-                          </TableRow>
-                        )) : <TableRow><TableCell colSpan="3" className="text-center h-24">Nenhum registro de imagem encontrado.</TableCell></TableRow>}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  {/* RESPONSIVIDADE: Lista de cartões visível apenas em mobile */}
-                  <div className="md:hidden space-y-4">
-                    {imageHistory.length > 0 ? imageHistory.map(analysis => (
-                        <Card key={analysis.id} className="p-4">
-                            <div className="flex justify-between items-center mb-2">
-                                <StatusBadge status={analysis.has_stroke ? 'error' : 'success'}>{analysis.predicted_class}</StatusBadge>
-                                <p className="text-sm font-mono font-semibold">{(analysis.confidence * 100).toFixed(1)}%</p>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                                {new Date(analysis.created_at).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}
-                            </p>
-                        </Card>
-                    )) : <p className="text-center text-sm text-muted-foreground py-10">Nenhum registro de imagem encontrado.</p>}
-                  </div>
+                      )) : <TableRow><TableCell colSpan="3" className="text-center h-24">Nenhum registro de imagem encontrado.</TableCell></TableRow>}
+                    </TableBody>
+                  </Table>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -174,54 +144,36 @@ export function AnalysisHistory() {
               <Card>
                 <CardHeader><CardTitle>Resultados de Avaliação de Risco</CardTitle></CardHeader>
                 <CardContent>
-                   {/* RESPONSIVIDADE: Oculta a tabela em mobile */}
-                  <div className="hidden md:block">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Data</TableHead>
-                          <TableHead>Risco Previsto</TableHead>
-                          <TableHead>Gênero</TableHead>
-                          <TableHead>Idade</TableHead>
-                          <TableHead className="text-right">Probabilidade</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {clinicalHistory.length > 0 ? clinicalHistory.map(pred => (
-                          <TableRow key={pred.id}>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Data</TableHead>
+                        <TableHead>Risco Previsto</TableHead>
+                        <TableHead>Gênero</TableHead>
+                        <TableHead>Idade</TableHead>
+                        <TableHead className="text-right">Probabilidade</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {clinicalHistory.length > 0 ? clinicalHistory.map(pred => (
+                        <TableRow key={pred.id}>
                            <TableCell>{new Date(pred.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</TableCell>
-                           <TableCell>
-                               <StatusBadge status={pred.stroke_risk === 'Alto Risco' ? 'error' : 'success'}>
-                                   {pred.stroke_risk}
-                               </StatusBadge>
-                           </TableCell>
-                           <TableCell>{pred.gender || 'N/A'}</TableCell>
-                           <TableCell>{pred.age || 'N/A'}</TableCell>
-                           <TableCell className="text-right font-mono">
-                               {typeof pred.stroke_probability === 'number' ? `${(pred.stroke_probability * 100).toFixed(1)}%` : 'N/A'}
-                           </TableCell>
-                          </TableRow>
-                        )) : <TableRow><TableCell colSpan="5" className="text-center h-24">Nenhum registro de avaliação de risco encontrado.</TableCell></TableRow>}
-                      </TableBody>
-                    </Table>
-                  </div>
-                  {/* RESPONSIVIDADE: Lista de cartões visível em mobile */}
-                  <div className="md:hidden space-y-4">
-                     {clinicalHistory.length > 0 ? clinicalHistory.map(pred => (
-                         <Card key={pred.id} className="p-4">
-                             <div className="flex justify-between items-start mb-2 gap-2">
-                                <StatusBadge status={pred.stroke_risk === 'Alto Risco' ? 'error' : 'success'}>{pred.stroke_risk}</StatusBadge>
-                                <p className="text-sm font-mono font-semibold text-right">
-                                    {typeof pred.stroke_probability === 'number' ? `${(pred.stroke_probability * 100).toFixed(1)}%` : 'N/A'}
-                                </p>
-                             </div>
-                             <div className="text-xs text-muted-foreground space-y-1">
-                                <p><strong>Data:</strong> {new Date(pred.created_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>
-                                <p><strong>Gênero:</strong> {pred.gender || 'N/A'} | <strong>Idade:</strong> {pred.age || 'N/A'}</p>
-                             </div>
-                         </Card>
-                     )) : <p className="text-center text-sm text-muted-foreground py-10">Nenhum registro de avaliação de risco encontrado.</p>}
-                  </div>
+                          <TableCell>
+                             <StatusBadge status={pred.stroke_risk === 'Alto Risco' ? 'error' : 'success'}>
+                                {pred.stroke_risk}
+                            </StatusBadge>
+                          </TableCell>
+                          <TableCell>{pred.gender || 'N/A'}</TableCell>
+                          <TableCell>{pred.age || 'N/A'}</TableCell>
+                          <TableCell className="text-right font-mono">
+                            {typeof pred.stroke_probability === 'number' 
+                            ? `${(pred.stroke_probability * 100).toFixed(1)}%`
+                            : 'N/A'}
+                        </TableCell>
+                        </TableRow>
+                      )) : <TableRow><TableCell colSpan="5" className="text-center h-24">Nenhum registro de avaliação de risco encontrado.</TableCell></TableRow>}
+                    </TableBody>
+                  </Table>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -231,11 +183,11 @@ export function AnalysisHistory() {
     );
   }
 
-  // A interface de busca já é bastante responsiva, não precisa de grandes alterações.
+  // Se nenhum paciente foi selecionado, mostra a interface de busca
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold">Consultar Histórico do Paciente</h1>
+        <h1 className="text-3xl font-bold">Consultar Histórico do Paciente</h1>
         <p className="text-muted-foreground mt-2">
           Busque por nome, CPF ou prontuário para ver o histórico e gerar relatórios.
         </p>

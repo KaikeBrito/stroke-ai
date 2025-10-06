@@ -173,7 +173,7 @@ export function ImageDetection() {
           <CardContent className="space-y-6">
             {/* ======================= NOVA SEÇÃO DE IDENTIFICAÇÃO DO PACIENTE ======================= */}
             <div className="space-y-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800 relative">
-              <div className="flex flex-wrap justify-between items-center">
+              <div className="flex justify-between items-center">
                 <h3 className="font-semibold text-lg flex items-center gap-2">
                   <UserIcon className="h-5 w-5"/>
                   Identificação do Paciente
