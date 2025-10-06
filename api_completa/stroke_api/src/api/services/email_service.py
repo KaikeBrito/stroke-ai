@@ -20,12 +20,12 @@ conf = ConnectionConfig(
     MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
     MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
     MAIL_FROM=os.getenv("MAIL_FROM"),
-    # Lê a porta da variável de ambiente, com 465 como valor padrão
-    MAIL_PORT=int(os.getenv("MAIL_PORT", 465)),
+    # Lê a porta da variável de ambiente, com 587 como valor padrão
+    MAIL_PORT=int(os.getenv("MAIL_PORT", 587)),
     MAIL_SERVER=os.getenv("MAIL_SERVER"),
     # As configurações abaixo são específicas para a porta 465 (SSL/TLS)
-    MAIL_STARTTLS=False,
-    MAIL_SSL_TLS=True,
+    MAIL_STARTTLS=True,
+    MAIL_SSL_TLS=False,
     USE_CREDENTIALS=True,
     VALIDATE_CERTS=True
 )
