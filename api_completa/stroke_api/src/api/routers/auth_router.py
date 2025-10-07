@@ -4,6 +4,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 
+from services.email_wrapers import safe_send_password_reset_email, safe_send_verification_email
 from utils.database import get_db
 from entities.user import User
 from schemas.schemas import PasswordReset, PasswordResetRequest, UserCreate, UserPublic, Token, ClinicalPredictionPublic, ImageAnalysisPublic, UserLogin
@@ -39,7 +40,7 @@ def create_user(user: UserCreate, background_tasks: BackgroundTasks, db: Session
     db.commit()
     db.refresh(new_user)
     verification_token = create_verification_token(data={"sub": new_user.email})
-    background_tasks.add_task(send_verification_email, new_user.email, verification_token)
+    background_tasks.add_task(safe_send_verification_email, new_user.email, verification_token)
     
     return {"message": "Registro bem-sucedido! Por favor, verifique seu e-mail para ativar sua conta."}
 
@@ -115,7 +116,7 @@ async def forgot_password(
     # Isso impede que um invasor use esta rota para descobrir quais e-mails estão cadastrados no sistema.
     if user and user.is_active and user.is_verified:
         password_reset_token = create_password_reset_token(data={"sub": user.email})
-        background_tasks.add_task(send_password_reset_email, user.email, password_reset_token)
+        background_tasks.add_task(safe_send_password_reset_email, user.email, password_reset_token)
 
     return {"message": "Se uma conta com este e-mail existir, um link para redefinição de senha foi enviado."}
 

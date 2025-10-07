@@ -1,94 +1,88 @@
-# utils/email_service.py
+# api/services/sendgrid_web_api.py
 import os
-from dotenv import load_dotenv
+import logging
+from typing import Optional
 from pydantic import EmailStr
+import httpx
 
-# Importações específicas do SendGrid
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
+logger = logging.getLogger("sendgrid_web_api")
 
-load_dotenv()
-
+SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
+MAIL_FROM = os.getenv("MAIL_FROM", "no-reply@example.com")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-SENDGRID_API_KEY = os.getenv("MAIL_PASSWORD") 
-MAIL_FROM = os.getenv("MAIL_FROM")
+SENDGRID_URL = "https://api.sendgrid.com/v3/mail/send"
 
-async def send_verification_email(email: EmailStr, token: str):
-    """
-    Envia um e-mail de verificação para o usuário com um link contendo o token,
-    utilizando a API Web do SendGrid.
-    """
-    if not SENDGRID_API_KEY or not MAIL_FROM:
-        print("ERRO: Variáveis de ambiente SENDGRID_API_KEY e MAIL_FROM devem ser definidas.")
+HEADERS = {
+    "Authorization": f"Bearer {SENDGRID_API_KEY}" if SENDGRID_API_KEY else "",
+    "Content-Type": "application/json"
+}
+
+async def _post_sendgrid(payload: dict) -> httpx.Response:
+    async with httpx.AsyncClient(timeout=httpx.Timeout(10.0)) as client:
+        resp = await client.post(SENDGRID_URL, json=payload, headers=HEADERS)
+        return resp
+
+async def send_verification_email(email: EmailStr, token: str, subject: Optional[str] = None):
+    if not SENDGRID_API_KEY:
+        logger.error("SENDGRID_API_KEY não encontrado. Abortando envio de verificação.")
         return
 
     verification_url = f"{FRONTEND_URL}/verify-email?token={token}"
-
     html_content = f"""
     <html>
-    <body>
+      <body>
         <h2>Bem-vindo ao Health AI!</h2>
-        <p>Obrigado por se registrar. Por favor, clique no link abaixo para verificar seu e-mail e ativar sua conta:</p>
-        <a href="{verification_url}" style="padding: 10px 20px; color: white; background-color: #007bff; text-decoration: none; border-radius: 5px;">
-            Verificar E-mail
-        </a>
-        <p>Se você não se registrou, por favor ignore este e-mail.</p>
-    </body>
+        <p>Clique no botão abaixo para verificar seu e-mail e ativar sua conta:</p>
+        <p><a href="{verification_url}" style="padding:10px 18px;background:#007bff;color:#fff;text-decoration:none;border-radius:6px;">Verificar E-mail</a></p>
+        <p>Se você não se registrou, ignore este e-mail.</p>
+      </body>
     </html>
     """
 
-    # Cria o objeto da mensagem
-    message = Mail(
-        from_email=MAIL_FROM,
-        to_emails=email,
-        subject='Health AI - Verificação de Conta',
-        html_content=html_content
-    )
+    payload = {
+        "personalizations": [{"to": [{"email": str(email)}], "subject": subject or "Health AI - Verificação de Conta"}],
+        "from": {"email": MAIL_FROM},
+        "content": [{"type": "text/html", "value": html_content}]
+    }
 
     try:
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        print(f"A tentar enviar e-mail para {email} através da API Web do SendGrid...")
-        response = await sg.send(message) # A chamada de envio agora é assíncrona
-        print(f"E-mail enviado! Status Code: {response.status_code}")
+        resp = await _post_sendgrid(payload)
+        if 200 <= resp.status_code < 300:
+            logger.info("E-mail de verificação enviado para %s (status=%s)", email, resp.status_code)
+        else:
+            logger.error("SendGrid retornou status %s: %s", resp.status_code, resp.text)
     except Exception as e:
-        print(f"Falha ao enviar e-mail através da API do SendGrid: {e}")
+        logger.exception("Erro ao enviar e-mail de verificação para %s: %s", email, e)
 
 
-async def send_password_reset_email(email: EmailStr, token: str):
-    """
-    Envia um e-mail de redefinição de senha para o usuário,
-    utilizando a API Web do SendGrid.
-    """
-    if not SENDGRID_API_KEY or not MAIL_FROM:
-        print("ERRO: Variáveis de ambiente SENDGRID_API_KEY e MAIL_FROM devem ser definidas.")
+async def send_password_reset_email(email: EmailStr, token: str, subject: Optional[str] = None):
+    if not SENDGRID_API_KEY:
+        logger.error("SENDGRID_API_KEY não encontrado. Abortando envio de reset.")
         return
 
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
-
     html_content = f"""
     <html>
-    <body>
+      <body>
         <h2>Health AI - Redefinição de Senha</h2>
-        <p>Recebemos uma solicitação para redefinir a senha da sua conta. Se foi você, clique no link abaixo para criar uma nova senha:</p>
-        <a href="{reset_url}" style="padding: 10px 20px; color: white; background-color: #dc3545; text-decoration: none; border-radius: 5px;">
-            Redefinir Senha
-        </a>
-        <p>Este link é válido por 15 minutos. Se você não solicitou uma redefinição de senha, por favor ignore este e-mail.</p>
-    </body>
+        <p>Recebemos uma solicitação para redefinir sua senha. Se foi você, clique abaixo:</p>
+        <p><a href="{reset_url}" style="padding:10px 18px;background:#dc3545;color:#fff;text-decoration:none;border-radius:6px;">Redefinir Senha</a></p>
+        <p>Este link é válido por 15 minutos. Se você não solicitou, ignore.</p>
+      </body>
     </html>
     """
-    
-    message = Mail(
-        from_email=MAIL_FROM,
-        to_emails=email,
-        subject='Health AI - Solicitação de Redefinição de Senha',
-        html_content=html_content
-    )
+
+    payload = {
+        "personalizations": [{"to": [{"email": str(email)}], "subject": subject or "Health AI - Redefinição de Senha"}],
+        "from": {"email": MAIL_FROM},
+        "content": [{"type": "text/html", "value": html_content}]
+    }
 
     try:
-        sg = SendGridAPIClient(SENDGRID_API_KEY)
-        print(f"A tentar enviar e-mail de redefinição para {email} através da API Web do SendGrid...")
-        response = await sg.send(message)
-        print(f"E-mail de redefinição enviado! Status Code: {response.status_code}")
+        resp = await _post_sendgrid(payload)
+        if 200 <= resp.status_code < 300:
+            logger.info("E-mail de redefinição enviado para %s (status=%s)", email, resp.status_code)
+        else:
+            logger.error("SendGrid retornou status %s: %s", resp.status_code, resp.text)
     except Exception as e:
-        print(f"Falha ao enviar e-mail de redefinição através da API do SendGrid: {e}")
+        logger.exception("Erro ao enviar e-mail de redefinição para %s: %s", email, e)
