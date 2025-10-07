@@ -1,43 +1,29 @@
 # utils/email_service.py
-from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
-from pydantic import EmailStr
-from typing import List
 import os
 from dotenv import load_dotenv
+from pydantic import EmailStr
+
+# Importações específicas do SendGrid
+from sendgrid import SendGridAPIClient
+from sendgrid.helpers.mail import Mail
 
 load_dotenv()
 
-# --- LÊ A URL DO FRONTEND A PARTIR DAS VARIÁVEIS DE AMBIENTE ---
-# Isto permite que você use 'http://localhost:5173' em desenvolvimento
-# e a sua URL real em produção (ex: https://seu-site.com)
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
-
-
-# --- CONFIGURAÇÃO DE CONEXÃO PARA SERVIÇOS SMTP ---
-# Esta configuração está preparada para a porta 465 (SSL/TLS), que é a
-# mais fiável em ambientes de nuvem.
-conf = ConnectionConfig(
-    MAIL_USERNAME=os.getenv("MAIL_USERNAME"),
-    MAIL_PASSWORD=os.getenv("MAIL_PASSWORD"),
-    MAIL_FROM=os.getenv("MAIL_FROM"),
-    # Lê a porta da variável de ambiente, com 587 como valor padrão
-    MAIL_PORT=int(os.getenv("MAIL_PORT", 587)),
-    MAIL_SERVER=os.getenv("MAIL_SERVER"),
-    # As configurações abaixo são específicas para a porta 465 (SSL/TLS)
-    MAIL_STARTTLS=True,
-    MAIL_SSL_TLS=False,
-    USE_CREDENTIALS=True,
-    VALIDATE_CERTS=True
-)
+SENDGRID_API_KEY = os.getenv("MAIL_PASSWORD") 
+MAIL_FROM = os.getenv("MAIL_FROM")
 
 async def send_verification_email(email: EmailStr, token: str):
     """
-    Envia um e-mail de verificação para o usuário com um link contendo o token.
+    Envia um e-mail de verificação para o usuário com um link contendo o token,
+    utilizando a API Web do SendGrid.
     """
-    # Você deve substituir a URL base pela URL do seu frontend
+    if not SENDGRID_API_KEY or not MAIL_FROM:
+        print("ERRO: Variáveis de ambiente SENDGRID_API_KEY e MAIL_FROM devem ser definidas.")
+        return
+
     verification_url = f"{FRONTEND_URL}/verify-email?token={token}"
 
-    # Crie um template HTML bonito para seu e-mail
     html_content = f"""
     <html>
     <body>
@@ -51,23 +37,32 @@ async def send_verification_email(email: EmailStr, token: str):
     </html>
     """
 
-    message = MessageSchema(
-        subject="Health AI - Verificação de Conta",
-        recipients=[email],
-        body=html_content,
-        subtype="html"
+    # Cria o objeto da mensagem
+    message = Mail(
+        from_email=MAIL_FROM,
+        to_emails=email,
+        subject='Health AI - Verificação de Conta',
+        html_content=html_content
     )
 
-    fm = FastMail(conf)
-    print(f"A tentar enviar e-mail de verificação para {email} através de {conf.MAIL_SERVER}:{conf.MAIL_PORT}")
-    await fm.send_message(message)
-    print("Tentativa de envio de e-mail de verificação concluída.")
+    try:
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        print(f"A tentar enviar e-mail para {email} através da API Web do SendGrid...")
+        response = await sg.send(message) # A chamada de envio agora é assíncrona
+        print(f"E-mail enviado! Status Code: {response.status_code}")
+    except Exception as e:
+        print(f"Falha ao enviar e-mail através da API do SendGrid: {e}")
+
 
 async def send_password_reset_email(email: EmailStr, token: str):
     """
-    Envia um e-mail de redefinição de senha para o usuário.
+    Envia um e-mail de redefinição de senha para o usuário,
+    utilizando a API Web do SendGrid.
     """
-    # A URL deve apontar para a PÁGINA DO SEU FRONTEND de redefinição de senha
+    if not SENDGRID_API_KEY or not MAIL_FROM:
+        print("ERRO: Variáveis de ambiente SENDGRID_API_KEY e MAIL_FROM devem ser definidas.")
+        return
+
     reset_url = f"{FRONTEND_URL}/reset-password?token={token}"
 
     html_content = f"""
@@ -78,19 +73,22 @@ async def send_password_reset_email(email: EmailStr, token: str):
         <a href="{reset_url}" style="padding: 10px 20px; color: white; background-color: #dc3545; text-decoration: none; border-radius: 5px;">
             Redefinir Senha
         </a>
-        <p>Este link é váliAdo por 15 minutos. Se você não solicitou uma redefinição de senha, por favor ignore este e-mail.</p>
+        <p>Este link é válido por 15 minutos. Se você não solicitou uma redefinição de senha, por favor ignore este e-mail.</p>
     </body>
     </html>
     """
-
-    message = MessageSchema(
-        subject="Health AI - Solicitação de Redefinição de Senha",
-        recipients=[email],
-        body=html_content,
-        subtype="html"
+    
+    message = Mail(
+        from_email=MAIL_FROM,
+        to_emails=email,
+        subject='Health AI - Solicitação de Redefinição de Senha',
+        html_content=html_content
     )
 
-    fm = FastMail(conf)
-    print(f"A tentar enviar e-mail de redefinição de senha para {email} através de {conf.MAIL_SERVER}:{conf.MAIL_PORT}")
-    await fm.send_message(message)
-    print("Tentativa de envio de e-mail de redefinição de senha concluída.")
+    try:
+        sg = SendGridAPIClient(SENDGRID_API_KEY)
+        print(f"A tentar enviar e-mail de redefinição para {email} através da API Web do SendGrid...")
+        response = await sg.send(message)
+        print(f"E-mail de redefinição enviado! Status Code: {response.status_code}")
+    except Exception as e:
+        print(f"Falha ao enviar e-mail de redefinição através da API do SendGrid: {e}")
