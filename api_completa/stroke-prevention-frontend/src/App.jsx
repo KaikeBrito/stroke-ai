@@ -6,6 +6,7 @@ import { Dashboard } from './pages/Dashboard';
 import { RiskAssessment } from './pages/RiskAssessment';
 import { ImageDetection } from './pages/ImageDetection';
 import { AnalysisHistory } from './pages/AnalysisHistory';
+import { SettingsPage } from './pages/SettingsPage';
 import AuthPage from './pages/AuthPage';
 import './App.css';
 import { apiService } from './services/apiService';
@@ -47,6 +48,8 @@ function App() {
         setCurrentPage('image-detection');
       } else if (path === '/history') {
         setCurrentPage('history');
+      } else if (path === '/settings') {
+        setCurrentPage('settings');
       } else {
         setCurrentPage('dashboard');
       }
@@ -73,6 +76,8 @@ function App() {
           setCurrentPage('image-detection');
         } else if (path === '/history') {
           setCurrentPage('history');
+        } else if (path === '/settings') {
+          setCurrentPage('settings');
         } else {
           setCurrentPage('dashboard');
         }
@@ -118,6 +123,8 @@ function App() {
         return <ImageDetection />;
       case 'history':
         return <AnalysisHistory />;
+      case 'settings':
+        return <SettingsPage />;
       case 'dashboard':
       default:
         return <Dashboard />;
