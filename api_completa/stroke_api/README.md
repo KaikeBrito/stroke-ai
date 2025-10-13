@@ -24,13 +24,13 @@ A API segue os padrões REST. A documentação completa e interativa (gerada aut
 * `GET`: Retorna a lista de features que o modelo espera.
 
 
-#### Features (`/health`)
+#### Saúde da API (`/health`)
 * `GET`: Verifica a saúde da API e o status do carregamento dos modelos.
 
 
 #### Histórico (`/history`)
-* `GET /clinical`: (Protegido) Retorna o histórico de avaliações clínicas do usuário logado.
-* `GET /image`: (Protegido) Retorna o histórico de análises de imagem do usuário logado.
+* `GET /clinical`: (Protegido) Salva o resultado de uma avaliação de risco clínico, associando-a a um paciente. A lógica "Get or Create" é usada para o paciente.
+* `GET /image`: (Protegido) Salva o resultado de uma análise de imagem, associando-a a um paciente. A lógica "Get or Create" é usada para o paciente.
 * `GET /image/all`: (Protegido) Retorna uma lista de todas as análises de imagem salvas, com os dados do paciente associado incluídos.
 * `GET /patient/{patient_id}`: (Protegido) Retorna o histórico de análises de imagem para um paciente específico.
 * `GET /clinical/patient/{patient_id}`: (Protegido) Retorna o histórico de avaliações de risco clínico para um paciente específico.
@@ -39,9 +39,11 @@ A API segue os padrões REST. A documentação completa e interativa (gerada aut
 #### Predição Clínica (`/prediction`)
 * `POST /predict`: (Protegido) Realiza uma avaliação de risco para um paciente e salva no histórico.
 
+
 #### Detecção por Imagem (`/detection`)
 * `POST /image`: (Protegido) Analisa uma imagem de TC para um paciente e salva no histórico.
 * `POST /image/visualize`: (Protegido) Retorna uma imagem com a análise Grad-CAM sobreposta.
+
 
 #### Dashboard e Relatórios
 * `GET /dashboard/statistics`: (Protegido) Retorna as estatísticas de uso da plataforma.
