@@ -1,13 +1,11 @@
-# docker-compose.yml (Versão Final e Corrigida)
+# docker-compose.yml (Versão Final e Corrigida para usar o .env da raiz)
 
-# A linha 'version' não é mais necessária e foi removida.
 services:
   # Serviço do Banco de Dados
   postgres:
     image: postgres:16-alpine
-    # O Docker Compose agora lê o .env da raiz automaticamente,
-    # então não precisamos mais do 'env_file'.
     environment:
+      # Lê as variáveis do .env para configurar o banco
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
@@ -21,13 +19,19 @@ services:
     build:
       context: ./api_completa/stroke_api
       dockerfile: Dockerfile
-    # As variáveis para a API serão passadas diretamente aqui.
     environment:
+      # --- A GRANDE MUDANÇA ESTÁ AQUI ---
+      # Construímos a URL de conexão usando as variáveis e o NOME DO SERVIÇO 'postgres'
       - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       - SECRET_KEY=${SECRET_KEY}
-      - PORT=8000 # Definimos uma porta fixa para o contêiner
+      - PORT=8000
+      # Passa as outras variáveis que sua API precisa
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - MAIL_FROM=${MAIL_FROM}
+      - FRONTEND_URL=${FRONTEND_URL}
     ports:
-      - "8000:8000" # Mapeia a porta 8000 do contêiner para a 8000 da sua máquina
+      - "8000:8000"
     depends_on:
       - postgres
 
@@ -36,6 +40,9 @@ services:
     build:
       context: ./api_completa/stroke-prevention-frontend
       dockerfile: Dockerfile
+      args:
+        # Passa a URL da API para o processo de build do frontend
+        VITE_API_BASE_URL: http://localhost:8000
     ports:
       - "5173:80"
     depends_on:
