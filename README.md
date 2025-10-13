@@ -46,7 +46,7 @@ A aplicação integra um frontend moderno em **React** com uma API de alta perfo
 | **Hospedagem** | Railway (ou outra plataforma PaaS) | Ambiente de produção na nuvem. |
 
 ## 🏗️ Arquitetura Geral do Sistema
-![Diagrama da Arquitetura Geral do Sistema](imagens_arquiteturais/arquiteturaTCC.png)
+![Diagrama da Arquitetura Geral do Sistema](imagens_arquiteturais/ArquiteturaTCC.png)
 
 ## 💡 Fluxo de Usabilidade
 ![Fluxograma de Usabilidade da Plataforma](imagens_arquiteturais/FluxoUsabilidade.png)
