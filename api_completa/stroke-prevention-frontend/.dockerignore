@@ -1,0 +1,20 @@
+# .dockerignore para o Frontend
+
+# Ignora a pasta de dependências local
+node_modules
+
+# Ignora a pasta de build local
+dist
+
+# Ignora arquivos de log e cache do Node/pnpm
+.npm
+pnpm-debug.log*
+
+# Ignora arquivos de ambiente local
+.env
+.env.*
+
+# Ignora arquivos do Git e de IDE
+.git
+.gitignore
+.vscode
