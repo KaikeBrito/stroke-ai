@@ -1,0 +1,45 @@
+# docker-compose.yml (Versão Final e Corrigida)
+
+# A linha 'version' não é mais necessária e foi removida.
+services:
+  # Serviço do Banco de Dados
+  postgres:
+    image: postgres:16-alpine
+    # O Docker Compose agora lê o .env da raiz automaticamente,
+    # então não precisamos mais do 'env_file'.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # Serviço do Backend (API)
+  backend:
+    build:
+      context: ./api_completa/stroke_api
+      dockerfile: Dockerfile
+    # As variáveis para a API serão passadas diretamente aqui.
+    environment:
+      - DATABASE_URL=postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - SECRET_KEY=${SECRET_KEY}
+      - PORT=8000 # Definimos uma porta fixa para o contêiner
+    ports:
+      - "8000:8000" # Mapeia a porta 8000 do contêiner para a 8000 da sua máquina
+    depends_on:
+      - postgres
+
+  # Serviço do Frontend
+  frontend:
+    build:
+      context: ./api_completa/stroke-prevention-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
