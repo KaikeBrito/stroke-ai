@@ -1,4 +1,4 @@
-import { LogOut, Menu, User, Heart, X } from 'lucide-react';
+import { LogOut, Menu, User, BrainCircuit , X } from 'lucide-react';
 import { Button } from '../ui/button';
 
 export function Header({ onMenuToggle, isMenuOpen, onLogout, user }) {
@@ -23,10 +23,10 @@ export function Header({ onMenuToggle, isMenuOpen, onLogout, user }) {
             {/* Logo e Nome do Sistema */}
             <div className="flex items-center gap-2">
               <div className="bg-blue-600 rounded-lg p-2">
-                <Heart className="h-6 w-6 text-white" />
+                <BrainCircuit className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-white">Health AI</h1>
+                <h1 className="text-xl font-bold text-gray-900 dark:text-white">Stroke AI</h1>
                 <p className="text-xs text-gray-500 dark:text-gray-400 hidden sm:block">
                   Sistema de Detecção de AVC
                 </p>
