@@ -4,11 +4,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import List
 
-from services.email_wrapers import safe_send_password_reset_email, safe_send_verification_email
+from utils.email_wrapers import safe_send_password_reset_email, safe_send_verification_email
 from utils.database import get_db
 from entities.user import User
 from schemas.schemas import PasswordReset, PasswordResetRequest, UserCreate, UserPublic, Token, ClinicalPredictionPublic, ImageAnalysisPublic, UserLogin
-from services.security import create_password_reset_token, create_verification_token, get_password_hash, create_access_token, get_current_user, validate_password_strength, verify_password, verify_password_reset_token, verify_verification_token 
+from services.security_service import create_password_reset_token, create_verification_token, get_password_hash, create_access_token, get_current_user, validate_password_strength, verify_password, verify_password_reset_token, verify_verification_token 
 from services.email_service import send_password_reset_email, send_verification_email
 router = APIRouter()
 

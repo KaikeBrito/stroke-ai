@@ -5,10 +5,8 @@ import io
 import numpy as np
 from datetime import date
 
-from utils.image_model_loader import ImageModelLoader
 from utils.dependencies import get_image_model_assets
-from schemas.schemas import ImagePredictionResponse # O schema de resposta não muda
-from services.image_processing import preprocess_image, get_visual_analysis
+from schemas.schemas import ImagePredictionResponse
 from configuration.app_config import IMG_WIDTH, IMG_HEIGHT
 from configuration.logging_config import logger
 
@@ -17,7 +15,9 @@ from utils.database import get_db
 from entities.user import User
 from entities.patient import Patient
 from entities.image_analysis import ImageAnalysis
-from services.security import get_current_user
+from entities.image_model_loader import ImageModelLoader
+from services.security_service import get_current_user
+from services.image_processing_service import preprocess_image, get_visual_analysis
 
 router = APIRouter()
 

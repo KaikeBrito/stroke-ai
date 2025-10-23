@@ -9,7 +9,7 @@ from schemas.schemas import (
     ImageAnalysisPublic, PatientCreate, 
     ImageAnalysisRequest, ClinicalPredictionRequest
 )
-from services.security import get_current_user
+from services.security_service import get_current_user
 from sqlalchemy.orm import joinedload
 from typing import List 
 

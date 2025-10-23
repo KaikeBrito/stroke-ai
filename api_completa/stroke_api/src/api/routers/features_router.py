@@ -4,7 +4,7 @@ import numpy as np
 import traceback
 
 from utils.dependencies import get_model_assets
-from utils.model_loader import ModelLoader
+from entities.model_loader import ModelLoader
 from schemas.schemas import FeaturesResponse
 
 router = APIRouter()

@@ -5,16 +5,16 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 
 from utils.database import get_db
-from utils.model_loader import ModelLoader
 from utils.dependencies import get_model_assets 
 
 from schemas.schemas import ClinicalAssessmentRequest, PatientData, PredictionResponse
-from services.security import get_current_user
-from services.processing import preprocess_data, process_shap_values
+from services.security_service import get_current_user
+from services.processing_service import preprocess_data, process_shap_values
 
 from entities.user import User
 from entities.patient import Patient 
 from entities.clinical_prediction import ClinicalPrediction
+from entities.model_loader import ModelLoader
 
 router = APIRouter()
 

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from utils.database import get_db
 from schemas.schemas import DashboardStats
 from services.dashboard_service import get_dashboard_statistics
-from services.security import get_current_user
+from services.security_service import get_current_user
 from entities.user import User, UserRole
 
 router = APIRouter()

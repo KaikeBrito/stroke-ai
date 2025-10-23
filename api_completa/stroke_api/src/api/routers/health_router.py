@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 
-from utils.model_loader import ModelLoader
+from entities.model_loader import ModelLoader
 from utils.dependencies import get_model_assets
 from schemas.schemas import HealthStatus
 

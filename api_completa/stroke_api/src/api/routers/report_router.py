@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 import io
 
 from utils.database import get_db
-from services.security import get_current_user
+from services.security_service import get_current_user
 from services.report_service import generate_patient_report_pdf
 from entities.user import User
 

@@ -8,7 +8,7 @@ from sqlalchemy import or_
 from utils.database import get_db
 from schemas.schemas import PatientPublic
 from entities.patient import Patient
-from services.security import get_current_user
+from services.security_service import get_current_user
 from entities.user import User
 
 router = APIRouter(

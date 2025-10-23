@@ -6,8 +6,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from utils.database import create_db_and_tables
-from utils.image_model_loader import ImageModelLoader
-from utils.model_loader import ModelLoader
+from entities.image_model_loader import ImageModelLoader
+from entities.model_loader import ModelLoader
 
 from routers.detection_router import router as detection_router
 from routers.health_router import router as health_router
