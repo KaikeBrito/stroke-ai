@@ -7,7 +7,7 @@ import logging
 import importlib  # <--- 1. IMPORTE O IMPORTLIB
 
 # Importa o módulo que vamos testar
-from api.services import email_service as sendgrid_web_api
+from services import email_service as sendgrid_web_api
 
 # Marca todos os testes neste arquivo para serem executados com asyncio
 pytestmark = pytest.mark.asyncio

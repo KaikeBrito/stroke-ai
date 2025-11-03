@@ -1,338 +1,305 @@
-# api/processing.py
-import numpy as np
+import pytest
 import pandas as pd
-from typing import Any, List
-import re
+import numpy as np
+from unittest.mock import Mock, MagicMock
+from pandas.testing import assert_frame_equal, assert_series_equal
 
-# -----------------------
-# Normalization helpers
-# -----------------------
-def _normalize_str(v: Any) -> str:
-    if pd.isna(v):
-        return ""
-    return str(v).strip()
+# Importa as funções e mapas do seu script
+# Assumindo que o pytest.ini tem '.../src/api' no pythonpath
+from services.processing_service import (
+    _norm_for_matching,
+    _normalize_for_key,
+    _map_to_training_category,
+    preprocess_data,
+    process_shap_values,
+    _GENDER_PT_MAP,
+    _SMOKING_PT_MAP,
+    _WORKTYPE_PT_MAP
+)
 
-def _norm_for_matching(s: str) -> str:
+# --- 1. Testes para Funções de Normalização Pura ---
+
+@pytest.mark.parametrize("input_str, expected", [
+    ("  Ex-fumante ", "ex fumante"),
+    ("NÃO INFORMADO", "n o informado"),
+    ("UPPERCASE", "uppercase"),
+    ("com acentuação", "com acentua o"), # CORRIGIDO: Acentuação é substituída por espaço
+    ("Muitos   espaços", "muitos espa os"), # CORRIGIDO: Acentuação é substituída por espaço
+    (None, ""),
+    (np.nan, "nan") # CORRIGIDO: str(np.nan) vira 'nan'
+])
+def test_norm_for_matching(input_str, expected):
+    """Testa a normalização que substitui não-alnum por espaços."""
+    assert _norm_for_matching(input_str) == expected
+
+@pytest.mark.parametrize("input_str, expected", [
+    ("work_type", "work_type"),
+    ("Ex-fumante", "ex_fumante"),
+    ("work type", "work_type"),
+    (" avg_glucose_level ", "avg_glucose_level"),
+    (None, "")
+])
+def test_normalize_for_key(input_str, expected):
+    """Testa a normalização que substitui não-alnum por underscores."""
+    assert _normalize_for_key(input_str) == expected
+
+# --- 2. Testes para Lógica de Mapeamento de Categoria ---
+
+@pytest.fixture
+def training_categories():
+# ... (código existente sem alterações) ...
+    """Categorias exatas que o modelo foi treinado."""
+    return ["self-employed", "Private", "Govt_job", "formerly smoked", "never smoked"]
+
+def test_map_to_training_category_direct_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 1: Encontra uma correspondência exata."""
+    result = _map_to_training_category("Private", training_categories)
+    assert result == "Private"
+
+def test_map_to_training_category_case_insensitive_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 2: Encontra uma correspondência ignorando maiúsculas/minúsculas."""
+    result = _map_to_training_category("private", training_categories)
+    assert result == "Private"
+
+def test_map_to_training_category_normalized_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 3: Encontra uma correspondência normalizada (espaço vs _)."""
+    result = _map_to_training_category("self employed", training_categories)
+    assert result == "self-employed"
+
+def test_map_to_training_category_pt_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 4: Mapeia de 'Ex-fumante' (PT) -> 'formerly smoked' (EN)."""
+    result = _map_to_training_category("Ex-fumante", training_categories, _SMOKING_PT_MAP)
+    assert result == "formerly smoked"
+
+def test_map_to_training_category_pt_normalized_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 5: Mapeia de 'autonomo' (PT normalizado) -> 'self-employed' (EN)."""
+    result = _map_to_training_category("autonomo", training_categories, _WORKTYPE_PT_MAP)
+    assert result == "self-employed"
+
+def test_map_to_training_category_no_match(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 6: Não encontra correspondência e retorna o valor original."""
+    result = _map_to_training_category("student", training_categories, _WORKTYPE_PT_MAP)
+    assert result == "student" # O encoder vai falhar, e é isso que queremos
+
+def test_map_to_training_category_none_input(training_categories):
+# ... (código existente sem alterações) ...
+    """Teste 7: Lida com segurança com entrada None."""
+    result = _map_to_training_category(None, training_categories)
+    assert result is None
+
+# --- 3. Teste de Integração para preprocess_data ---
+
+@pytest.fixture
+def mock_assets():
+# ... (código existente sem alterações) ...
+    """Cria um mock completo do objeto 'assets'."""
+    assets = Mock()
+
+    # Mock do Imputer (para BMI)
+    assets.imputer = Mock()
+    # Simula o preenchimento de NaN com 30.0
+    assets.imputer.transform.side_effect = lambda df: df.fillna(30.0)
+
+    # Mock do Scaler (para age, bmi, avg_glucose_level)
+    assets.scaler = Mock()
+    # Simula uma normalização simples (divide por 100)
+    assets.scaler.transform.side_effect = lambda df: df / 100.0
+
+    # Mock do Encoder (para gender, work_type, smoking_status)
+    assets.encoder = Mock()
+    assets.encoder.categories_ = [
+        np.array(['female', 'male', 'other']), # gender
+        np.array(['govt_job', 'never_worked', 'private', 'self-employed']), # work_type
+        np.array(['formerly smoked', 'never smoked', 'smokes', 'unknown']) # smoking_status
+    ]
+    assets.encoder.get_feature_names_out.return_value = [
+        'gender_female', 'gender_male', 'gender_other',
+        'work_type_govt_job', 'work_type_never_worked', 'work_type_private', 'work_type_self-employed',
+        'smoking_formerly_smoked', 'smoking_never_smoked', 'smoking_smokes', 'smoking_unknown'
+    ]
+    # Simula o one-hot-encoding para ["female", "self-employed", "never smoked"]
+    assets.encoder.transform.return_value = np.array([
+        [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0]
+    ])
+
+    # Mock das Features Finais Esperadas
+    # Adicionamos 'residence_type' e 'heart_disease' para garantir que sejam mantidos
+    # Adicionamos 'work_type_children' para testar a criação de colunas ausentes
+    assets.features_expected = [
+        'age', 'bmi', 'avg_glucose_level', 'hypertension', 'heart_disease', 'ever_married', 'residence_type',
+        'gender_female', 'gender_male', 'gender_other',
+        'work_type_govt_job', 'work_type_never_worked', 'work_type_private', 'work_type_self-employed', 'work_type_children',
+        'smoking_formerly_smoked', 'smoking_never_smoked', 'smoking_smokes', 'smoking_unknown'
+    ]
+    return assets
+
+@pytest.fixture
+def raw_data_pt():
+# ... (código existente sem alterações) ...
+    """Dados brutos em Português, simulando o Pydantic model_dump()"""
+    return {
+        "age": 50,
+        "hypertension": 1,
+        "heart_disease": 0,
+        "ever_married": "sim", # Testa _map_simple_fields
+        "residence_type": "urbano", # Testa _map_simple_fields
+        "avg_glucose_level": 150.5,
+        "bmi": np.nan, # Testa imputer
+        "gender": "Feminino", # Testa encoder + map
+        "work_type": "Autônomo", # Testa encoder + map
+        "smoking_status": "Nunca fumou" # Testa encoder + map
+    }
+
+def test_preprocess_data_full_pipeline(raw_data_pt, mock_assets):
+# ... (código existente sem alterações) ...
     """
-    Normalização usada para matching:
-    - lowercase
-    - replace non-alnum by space
-    - collapse spaces
-    - trim
-    Ex.: "Ex-fumante" -> "ex fumante"
+    Testa a função 'preprocess_data' de ponta a ponta.
+    Verifica se todos os passos (impute, scale, encode, map) funcionam em conjunto.
     """
-    if s is None:
-        return ""
-    s = str(s).strip().lower()
-    s = re.sub(r'[^0-9a-z]+', ' ', s)
-    s = re.sub(r'\s+', ' ', s).strip()
-    return s
+    # --- Act ---
+    final_df = preprocess_data(raw_data_pt, mock_assets)
+    
+    # --- Assert ---
+    
+    # 1. Verifica se os mocks foram chamados
+    mock_assets.imputer.transform.assert_called_once()
+    mock_assets.scaler.transform.assert_called_once()
+    mock_assets.encoder.transform.assert_called_once()
+    
+    # 2. Verifica a forma e as colunas
+    assert isinstance(final_df, pd.DataFrame)
+    assert final_df.shape == (1, len(mock_assets.features_expected))
+    assert list(final_df.columns) == mock_assets.features_expected
+    
+    # 3. Verifica os valores processados
+    row = final_df.iloc[0]
+    
+    # Teste de Scaler (age: 50 -> 0.5)
+    assert row['age'] == 0.5
+    # Teste de Imputer + Scaler (bmi: NaN -> 30.0 -> 0.3)
+    assert row['bmi'] == 0.3
+    # Teste de Scaler (avg_glucose_level: 150.5 -> 1.505)
+    assert row['avg_glucose_level'] == 1.505
+    
+    # Teste de _map_simple_fields (ever_married: "sim" -> 1.0)
+    assert row['ever_married'] == 1.0
+    # Teste de _map_simple_fields (residence_type: "urbano" -> 1.0)
+    assert row['residence_type'] == 1.0
+    
+    # Teste de colunas não escaladas (hypertension: 1 -> 1.0)
+    assert row['hypertension'] == 1.0
+    assert row['heart_disease'] == 0.0
+    
+    # Teste de Encoder (gender: "Feminino" -> gender_female = 1.0)
+    assert row['gender_female'] == 1.0
+    assert row['gender_male'] == 0.0
+    
+    # Teste de Encoder (work_type: "Autônomo" -> work_type_self-employed = 1.0)
+    assert row['work_type_self-employed'] == 1.0
+    assert row['work_type_private'] == 0.0
+    
+    # Teste de Encoder (smoking_status: "Nunca fumou" -> smoking_never_smoked = 1.0)
+    assert row['smoking_never_smoked'] == 1.0
+    assert row['smoking_smokes'] == 0.0
+    
+    # Teste de criação de coluna ausente (work_type_children não estava no encoder)
+    assert 'work_type_children' in row
+    assert row['work_type_children'] == 0.0
 
-def _normalize_for_key(s: str) -> str:
-    """Normalization used for key-matching with features_expected (underscore style)."""
-    if s is None:
-        return ""
-    s = str(s).strip().lower()
-    s = re.sub(r'[^0-9a-z]+', '_', s)
-    s = re.sub(r'_+', '_', s).strip('_')
-    return s
+def test_preprocess_data_validation_error():
+# ... (código existente sem alterações) ...
+    """Testa se 'preprocess_data' falha se os assets estiverem faltando."""
+    with pytest.raises(RuntimeError) as e:
+        preprocess_data({}, Mock(imputer=None)) # Mock de assets inválido
+    
+    assert "não foram carregados corretamente" in str(e.value)
 
-# -----------------------
-# PT -> canonical maps (raw)
-# -----------------------
-_GENDER_PT_MAP_RAW = {
-    "feminino": "female",
-    "masculino": "male",
-    "outro": "other",
-    "não": "other",
-    "nao": "other"
-}
+# --- 4. Teste para Lógica de Pós-processamento (SHAP) ---
 
-_WORKTYPE_PT_MAP_RAW = {
-    "setor privado": "private",
-    "privado": "private",
-    "autônomo": "self-employed",
-    "autonomo": "self-employed",
-    "funcionário público": "govt_job",
-    "funcionario publico": "govt_job",
-    "criança": "children",
-    "crianca": "children",
-    "nunca trabalhou": "never_worked",
-    "never worked": "never_worked"
-}
+@pytest.fixture
+def shap_data():
+# ... (código existente sem alterações) ...
+    """Cria um DataFrame e valores SHAP para teste."""
+    cols = [
+        'age', 'bmi', 'hypertension',
+        'gender_female', 'gender_male',
+        'smoking_formerly_smoked', 'smoking_smokes'
+    ]
+    # Simula um paciente: female (1.0), smokes (1.0)
+    preprocessed_df = pd.DataFrame([
+        [0.5, 0.3, 1.0, 1.0, 0.0, 0.0, 1.0]
+    ], columns=cols)
+    
+    # Valores SHAP correspondentes
+    shap_values = np.array([
+        [0.2, 0.1, 0.3, -0.15, 0.1, -0.05, 0.4]
+    ])
+    
+    return shap_values, preprocessed_df
 
-
-_SMOKING_PT_MAP_RAW = {
-    "nunca fumou": "never smoked",
-    "Nunca fumou": "never smoked",
-    "ex-fumante": "formerly smoked",
-    "Ex-fumante": "formerly smoked",
-    "fumante": "smokes",
-    "Fumante": "smokes",
-    "desconhecido": "unknown",
-    "Desconhecido": "unknown",
-    "unknown": "unknown"
-}
-
-# Build normalized-keys versions of the PT maps for robust lookup
-_GENDER_PT_MAP = { _norm_for_matching(k): v for k, v in _GENDER_PT_MAP_RAW.items() }
-_WORKTYPE_PT_MAP = { _norm_for_matching(k): v for k, v in _WORKTYPE_PT_MAP_RAW.items() }
-_SMOKING_PT_MAP = { _norm_for_matching(k): v for k, v in _SMOKING_PT_MAP_RAW.items() }
-
-# -----------------------
-# Matching helpers
-# -----------------------
-def _build_training_norm_map(training_categories: List[str]) -> dict:
+def test_process_shap_values_with_active_columns(shap_data):
+# ... (código existente sem alterações) ...
     """
-    Return mapping from normalized training-category -> original training category.
+    Testa se o SHAP agrupa features one-hot e seleciona a categoria ATIVA.
     """
-    m = {}
-    for cat in training_categories:
-        norm = _norm_for_matching(cat)
-        m[norm] = cat
-    return m
+    shap_values, preprocessed_df = shap_data
+    
+    result = process_shap_values(shap_values, preprocessed_df, num_factors=3)
+    
+    pos = result['positive_contributors']
+    neg = result['negative_contributors']
+    
+    # Positivos esperados: smoking_smokes (0.4), hypertension (0.3), age (0.2)
+    assert len(pos) == 3
+    assert pos[0]['feature'] == 'smoking_smokes' # Grupo 'smoking', categoria 'smokes' (ativa)
+    assert pos[0]['impact'] == 0.4
+    assert pos[1]['feature'] == 'hypertension'
+    assert pos[1]['impact'] == 0.3
+    assert pos[2]['feature'] == 'age'
+    assert pos[2]['impact'] == 0.2
+    
+    # Negativos esperados: gender_female (-0.15)
+    assert len(neg) == 1
+    assert neg[0]['feature'] == 'gender_female' # Grupo 'gender', categoria 'female' (ativa)
+    assert neg[0]['impact'] == -0.15
 
-def _find_direct_match(v_raw: str, training_categories: List[str]) -> str | None:
-    """Try to find an exact or case-insensitive match."""
-    v_raw_lower = v_raw.lower()
-    exact_match = None
-    case_insensitive_match = None
-    for cat in training_categories:
-        if cat == v_raw:
-            exact_match = cat
-            break
-        if cat.lower() == v_raw_lower:
-            case_insensitive_match = cat
-    return exact_match or case_insensitive_match
-
-def _find_pt_mapped_match(norm: str, pt_map_norm: dict, training_norm_map: dict, training_categories: List[str]) -> str | None:
-    """Try to find a match through the Portuguese mapping."""
-    if not pt_map_norm:
-        return None
-
-    mapped = pt_map_norm.get(norm)
-    if not mapped:
-        return None
-
-    # Try to match the canonical value (e.g., "formerly smoked") via its normalized form
-    mapped_norm = _norm_for_matching(mapped)
-    if mapped_norm in training_norm_map:
-        return training_norm_map[mapped_norm]
-
-    # Fallback: check if the canonical string itself is a training category
-    if mapped in training_categories:
-        return mapped
-
-    return None
-
-def _map_to_training_category(value: Any, training_categories: List[str], pt_map_norm: dict = None) -> Any:
+def test_process_shap_values_no_active_column_fallback(shap_data):
+# ... (código existente sem alterações) ...
     """
-    Map input value (possibly PT/varied) to the exact training category string if possible.
+    Testa o fallback: se nenhuma categoria one-hot estiver ativa (ex: 'other'),
+    ele deve selecionar a categoria com o maior impacto |SHAP|.
     """
-    v_raw = _normalize_str(value)
-    if not v_raw:
-        return value
+    shap_values, preprocessed_df = shap_data
+    
+    # Modifica o DF: Paciente NÃO é female (0.0) e NÃO é smokes (0.0)
+    preprocessed_df['gender_female'] = 0.0
+    preprocessed_df['smoking_smokes'] = 0.0
+    
+    # Valores SHAP: gender_male (0.1) vs gender_female (-0.15) -> |female| é maior
+    # smoking_smokes (0.4) vs smoking_formerly_smoked (-0.05) -> |smokes| é maior
+    
+    result = process_shap_values(shap_values, preprocessed_df, num_factors=3)
+    
+    pos = result['positive_contributors']
+    neg = result['negative_contributors']
 
-    # 1 & 2: Exact and case-insensitive match
-    if match := _find_direct_match(v_raw, training_categories):
-        return match
+    # Positivos: hypertension (0.3), smoking_smokes (0.4), age (0.2), bmi (0.1)
+    assert len(pos) == 3
+    assert pos[0]['feature'] == 'smoking_smokes' # Fallback: |0.4| > |-0.05|
+    assert pos[0]['impact'] == 0.4
+    assert pos[1]['feature'] == 'hypertension'
+    assert pos[1]['impact'] == 0.3
+    assert pos[2]['feature'] == 'age'
+    assert pos[2]['impact'] == 0.2
+    
+    # Negativos: gender_female (-0.15)
+    assert len(neg) == 1
+    assert neg[0]['feature'] == 'gender_female' # Fallback: |-0.15| > |0.1|
+    assert neg[0]['impact'] == -0.15
 
-    # Build maps for normalized matching
-    norm = _norm_for_matching(v_raw)
-    training_norm_map = _build_training_norm_map(training_categories)
-
-    # 3: Normalized match to training categories
-    if norm in training_norm_map:
-        return training_norm_map[norm]
-
-    # 4: Try PT map (normalized keys) -> canonical -> training category
-    if match := _find_pt_mapped_match(norm, pt_map_norm, training_norm_map, training_categories):
-        return match
-
-    # 5: Fallback to original value
-    return value
-
-# -----------------------
-# Steps (small functions)
-# -----------------------
-def _validate_assets(assets: Any):
-    if not all([getattr(assets, "imputer", None), getattr(assets, "scaler", None),
-                getattr(assets, "encoder", None), getattr(assets, "features_expected", None)]):
-        raise RuntimeError("Pré-processadores ou lista de features não foram carregados corretamente.")
-
-def _to_raw_dict(data: Any) -> dict:
-    if hasattr(data, "model_dump"):
-        return data.model_dump()
-    if hasattr(data, "dict"):
-        return data.dict()
-    if isinstance(data, dict):
-        return data
-    return getattr(data, "__dict__", {})
-
-def _numeric_impute_if_needed(df: pd.DataFrame, assets: Any):
-    numeric_impute_cols = [c for c in ["age", "avg_glucose_level", "bmi"] if c in df.columns]
-    if numeric_impute_cols and df[numeric_impute_cols].isnull().any(axis=None):
-        df[numeric_impute_cols] = assets.imputer.transform(df[numeric_impute_cols])
-    return df
-
-def _map_simple_fields(df: pd.DataFrame):
-    if "ever_married" in df.columns:
-        df["ever_married"] = df["ever_married"].astype(str).str.strip().str.lower().map({
-            "yes": 1, "sim": 1, "s": 1, "true": 1, "1": 1,
-            "no": 0, "não": 0, "nao": 0, "n": 0, "false": 0, "0": 0
-        }).fillna(df["ever_married"]).astype(float)
-
-    if "residence_type" in df.columns:
-        df["residence_type"] = df["residence_type"].astype(str).str.strip().str.lower().map({
-            "rural": 0, "urbano": 1, "urban": 1, "urban area": 1
-        }).fillna(df["residence_type"])
-    return df
-
-def _encode_categorical(df: pd.DataFrame, assets: Any) -> pd.DataFrame:
-    categorical_cols = [c for c in ["gender", "work_type", "smoking_status"] if c in df.columns]
-    if not categorical_cols:
-        return pd.DataFrame(index=df.index)
-
-    encoder = assets.encoder
-    for i, col in enumerate(categorical_cols):
-        try:
-            training_cats = list(encoder.categories_[i])
-        except Exception:
-            training_cats = []
-
-        pt_map_norm = None
-        if col == "gender":
-            pt_map_norm = _GENDER_PT_MAP
-        elif col == "work_type":
-            pt_map_norm = _WORKTYPE_PT_MAP
-        elif col == "smoking_status":
-            pt_map_norm = _SMOKING_PT_MAP
-
-        # apply mapping per cell using the normalized maps + training categories
-        df[col] = df[col].apply(lambda v, cats=training_cats, pm=pt_map_norm: _map_to_training_category(v, cats, pm))
-
-    # Get encoder output column names AS-IS (these reflect training)
-    encoded_arr = encoder.transform(df[categorical_cols])
-    encoded_cols = list(encoder.get_feature_names_out(categorical_cols))
-    encoded_df = pd.DataFrame(encoded_arr, columns=encoded_cols, index=df.index)
-    return encoded_df
-
-def _build_final_df(df: pd.DataFrame, encoded_df: pd.DataFrame, assets: Any) -> pd.DataFrame:
-    numeric_cols = [c for c in ["age", "hypertension", "heart_disease", "ever_married",
-                                "residence_type", "avg_glucose_level", "bmi"] if c in df.columns]
-    final_df = pd.concat([df[numeric_cols], encoded_df], axis=1)
-
-    scaler_cols = [c for c in ["age", "avg_glucose_level", "bmi"] if c in final_df.columns]
-    if scaler_cols:
-        final_df[scaler_cols] = assets.scaler.transform(final_df[scaler_cols])
-
-    # map normalized name -> expected original training name
-    features_expected = list(assets.features_expected)
-    features_map = { _normalize_for_key(f): f for f in features_expected }
-
-    # rename columns in final_df to match exactly the expected training names when possible
-    rename_dict = {}
-    for col in final_df.columns:
-        norm = _normalize_for_key(col)
-        if norm in features_map:
-            target = features_map[norm]
-            if col != target:
-                rename_dict[col] = target
-    if rename_dict:
-        final_df = final_df.rename(columns=rename_dict)
-
-    # ensure all expected features exist
-    for f in features_expected:
-        if f not in final_df.columns:
-            final_df[f] = 0.0
-
-    final_df = final_df[features_expected].astype(float)
-    return final_df
-
-# -----------------------
-# Public API
-# -----------------------
-def preprocess_data(data: Any, assets: Any) -> pd.DataFrame:
-    """
-    Preprocessa os dados do paciente ajustando mapeamentos PT/EN, aplicando imputer,
-    encoder e scaler, e alinhando as colunas exatamente com assets.features_expected.
-    """
-    _validate_assets(assets)
-    raw = _to_raw_dict(data)
-    df = pd.DataFrame([raw])
-
-    df = _numeric_impute_if_needed(df, assets)
-    df = _map_simple_fields(df)
-    encoded_df = _encode_categorical(df, assets)
-    final_df = _build_final_df(df, encoded_df, assets)
-
-    return final_df
-
-# -----------------------
-# SHAP processing helpers
-# -----------------------
-def _get_group_prefixes(cols: List[str]) -> set:
-    prefix_counts = {}
-    for c in cols:
-        if "_" in c:
-            prefix = c.split("_")[0]
-            prefix_counts[prefix] = prefix_counts.get(prefix, 0) + 1
-    return {p for p, cnt in prefix_counts.items() if cnt > 1}
-
-def _handle_categorical_groups(cols: List[str], arr: np.ndarray, row: pd.Series, group_prefixes: set) -> tuple:
-    used_cols = set()
-    contributors = []
-    for prefix in group_prefixes:
-        group_cols = [c for c in cols if c.startswith(prefix + "_")]
-        active_col = None
-        for c in group_cols:
-            try:
-                if np.isclose(float(row[c]), 1.0):
-                    active_col = c
-                    break
-            except Exception:
-                continue
-        if active_col is None:
-            idxs = [cols.index(c) for c in group_cols]
-            group_shaps = [(c, arr[i]) for c, i in zip(group_cols, idxs)]
-            active_col, _ = max(group_shaps, key=lambda x: abs(x[1]))
-        idx = cols.index(active_col)
-        impact = float(arr[idx])
-        contributors.append((active_col, impact))
-        used_cols.update(group_cols)
-    return contributors, used_cols
-
-def _handle_remaining_features(cols: List[str], arr: np.ndarray, used_cols: set) -> list:
-    contributors = []
-    for i, c in enumerate(cols):
-        if c not in used_cols:
-            impact = float(arr[i])
-            contributors.append((c, impact))
-    return contributors
-
-def process_shap_values(shap_values: Any, preprocessed_df: pd.DataFrame, num_factors: int = 3):
-    """
-    Agrupa colunas one-hot por variável categórica e retorna os principais
-    fatores positivos e negativos. Para cada grupo categórico, exibe apenas
-    a categoria ativa (se houver) ou a categoria de maior |SHAP| como fallback.
-    """
-    arr = np.ravel(shap_values)
-    cols = list(preprocessed_df.columns)
-
-    if arr.shape[0] != len(cols):
-        raise ValueError("Dimensão de shap_values incompatível com preprocessed_df")
-
-    row = preprocessed_df.iloc[0]
-
-    group_prefixes = _get_group_prefixes(cols)
-    group_contributors, used_cols = _handle_categorical_groups(cols, arr, row, group_prefixes)
-    remaining_contributors = _handle_remaining_features(cols, arr, used_cols)
-    contributors = group_contributors + remaining_contributors
-
-    positive = sorted([(f, i) for f, i in contributors if i > 0], key=lambda x: x[1], reverse=True)
-    negative = sorted([(f, i) for f, i in contributors if i < 0], key=lambda x: x[1])
-
-    formatted_positive = [{"feature": feat, "impact": float(round(imp, 6))} for feat, imp in positive[:num_factors]]
-    formatted_negative = [{"feature": feat, "impact": float(round(imp, 6))} for feat, imp in negative[:num_factors]]
-
-    return {"positive_contributors": formatted_positive, "negative_contributors": formatted_negative}
