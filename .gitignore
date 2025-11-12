@@ -28,6 +28,7 @@ lgbm/
 modelagem_dataset/
 random_forest/
 regressao_logistica/
+performance_tests/
 
 # Ignorar arquivos de IDE e SO
 .vscode/
