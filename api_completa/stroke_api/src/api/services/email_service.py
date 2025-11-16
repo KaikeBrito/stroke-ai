@@ -31,7 +31,7 @@ async def send_verification_email(email: EmailStr, token: str, subject: Optional
     html_content = f"""
     <html>
       <body>
-        <h2>Bem-vindo ao Health AI!</h2>
+        <h2>Bem-vindo ao Stroke AI!</h2>
         <p>Clique no botão abaixo para verificar seu e-mail e ativar sua conta:</p>
         <p><a href="{verification_url}" style="padding:10px 18px;background:#007bff;color:#fff;text-decoration:none;border-radius:6px;">Verificar E-mail</a></p>
         <p>Se você não se registrou, ignore este e-mail.</p>
@@ -64,7 +64,7 @@ async def send_password_reset_email(email: EmailStr, token: str, subject: Option
     html_content = f"""
     <html>
       <body>
-        <h2>Health AI - Redefinição de Senha</h2>
+        <h2>Stroke AI - Redefinição de Senha</h2>
         <p>Recebemos uma solicitação para redefinir sua senha. Se foi você, clique abaixo:</p>
         <p><a href="{reset_url}" style="padding:10px 18px;background:#dc3545;color:#fff;text-decoration:none;border-radius:6px;">Redefinir Senha</a></p>
         <p>Este link é válido por 15 minutos. Se você não solicitou, ignore.</p>
