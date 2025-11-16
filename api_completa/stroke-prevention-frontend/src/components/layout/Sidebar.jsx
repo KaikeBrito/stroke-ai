@@ -14,7 +14,7 @@ const navigation = [
 export function Sidebar({ isOpen, currentPath = '/', onLinkClick }) {
   return (
     <aside className={cn(
-      "fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-border transform transition-transform duration-200 ease-in-out",
+      "fixed inset-y-0 left-0 z-40 w-64 bg-[var(--sidebar)] text-[var(--sidebar-foreground)] border-r border-[var(--sidebar-border)] transform transition-transform duration-200 ease-in-out",
       "md:translate-x-0",
       "top-16",
       isOpen ? "translate-x-0" : "-translate-x-full" 
