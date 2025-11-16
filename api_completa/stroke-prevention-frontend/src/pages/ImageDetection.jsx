@@ -146,9 +146,34 @@ export function ImageDetection() {
     return 'text-red-600';
   };
 
-  const getStrokeStatusBadge = (hasStroke) => {
-    return hasStroke ? 'error' : 'success';
+  const getStrokeStatusBadge = (hasStroke, isDarkMode) => {
+    if (hasStroke) {
+      return isDarkMode
+        ? {
+            variant: "error",
+            textClass: "text-red-300",
+            bgClass: "bg-red-900/30",
+          }
+        : {
+            variant: "error",
+            textClass: "text-red-700",
+            bgClass: "bg-red-100",
+          };
+    }
+
+    return isDarkMode
+      ? {
+          variant: "success",
+          textClass: "text-green-300",
+          bgClass: "bg-green-900/30",
+        }
+      : {
+          variant: "success",
+          textClass: "text-green-700",
+          bgClass: "bg-green-100",
+        };
   };
+
 
 
   return (

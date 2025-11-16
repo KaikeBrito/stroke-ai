@@ -159,7 +159,10 @@ export function RiskAssessment() {
   };
 
   const getRiskBadgeStatus = (risk) => {
-    return risk === 'Alto Risco' ? 'error' : 'success';
+    if (risk === 'Alto Risco') {
+      return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
+    }
+    return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
   };
 
   return (
@@ -348,14 +351,14 @@ export function RiskAssessment() {
                   <CardContent className="space-y-4">
                     {result.risk_factors.positive_contributors?.length > 0 && (
                       <div>
-                        <h4 className="font-medium text-red-700 flex items-center gap-2 mb-2">
+                        <h4 className="font-medium text-red-700 dark:text-red-300 flex items-center gap-2 mb-2">
                           <TrendingUp className="h-4 w-4" /> Fatores que Aumentam o Risco
                         </h4>
                         <div className="space-y-2">
                           {result.risk_factors.positive_contributors.map((factor, index) => (
-                            <div key={index} className="flex justify-between items-center p-2 bg-red-50 rounded">
-                              <span className="text-sm">{factor.feature}</span>
-                              <span className="text-sm font-medium text-red-600">+{factor.impact.toFixed(3)}</span>
+                            <div key={index} className="flex justify-between items-center p-2 rounded bg-red-50 dark:bg-red-900/30 ">
+                              <span className="text-sm text-foreground">{factor.feature}</span>
+                              <span className="text-sm font-medium text-red-600 dark:text-red-300">+{factor.impact.toFixed(3)}</span>
                             </div>
                           ))}
                         </div>
@@ -363,14 +366,14 @@ export function RiskAssessment() {
                     )}
                     {result.risk_factors.negative_contributors?.length > 0 && (
                        <div>
-                        <h4 className="font-medium text-green-700 flex items-center gap-2 mb-2">
+                        <h4 className="font-medium text-green-700 dark:text-green-300 flex items-center gap-2 mb-2">
                           <TrendingDown className="h-4 w-4" /> Fatores que Diminuem o Risco
                         </h4>
                         <div className="space-y-2">
                           {result.risk_factors.negative_contributors.map((factor, index) => (
-                            <div key={index} className="flex justify-between items-center p-2 bg-green-50 rounded">
-                              <span className="text-sm">{factor.feature}</span>
-                              <span className="text-sm font-medium text-green-600">{factor.impact.toFixed(3)}</span>
+                            <div key={index} className="flex justify-between items-center p-2 rounded bg-green-50 dark:bg-green-900/30 ">
+                              <span className="text-sm text-foreground">{factor.feature}</span>
+                              <span className="text-sm font-medium text-green-700 dark:text-green-300">{factor.impact.toFixed(3)}</span>
                             </div>
                           ))}
                         </div>
