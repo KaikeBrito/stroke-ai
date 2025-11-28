@@ -249,20 +249,20 @@ export function RiskAssessment() {
                   </div>
                 ) : (
                   // --- MODO DE CADASTRO MANUAL (COM DATA DE NASCIMENTO) ---
-                  <div className="space-y-2">
-                    <div>
+                  <div className="space-y-6">
+                    <div className="space-y-3"> 
                       <Label htmlFor="full_name">Nome Completo *</Label>
                       <Input id="full_name" placeholder="Nome do novo paciente" value={formData.full_name} onChange={(e) => handleInputChange('full_name', e.target.value)} required />
                     </div>
-                    <div>
+                    <div className="space-y-3">
                       <Label htmlFor="date_of_birth_manual">Data de Nascimento *</Label>
                       <Input id="date_of_birth_manual" type="date" value={formData.date_of_birth} onChange={(e) => handleInputChange('date_of_birth', e.target.value)} required />
                     </div>
-                    <div>
+                    <div className="space-y-3">
                     <Label htmlFor="cpf">CPF *</Label>
                     <Input id="cpf" placeholder="000.000.000-00" value={formData.cpf} onChange={(e) => handleInputChange('cpf', e.target.value)} required />
                   </div>
-                    <div>
+                    <div className="space-y-3">
                       <Label htmlFor="medical_record_number_manual">Nº do Prontuário (MRN) *</Label>
                       <Input id="medical_record_number_manual" placeholder="Identificador único do paciente" value={formData.medical_record_number} onChange={(e) => handleInputChange('medical_record_number', e.target.value)} required />
                     </div>
