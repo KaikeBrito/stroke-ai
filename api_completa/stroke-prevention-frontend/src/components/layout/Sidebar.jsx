@@ -10,8 +10,7 @@ const navigation = [
   { name: 'Configurações', href: '/settings', icon: Settings },
 ];
 
-// Recebendo a nova prop 'onLinkClick'
-export function Sidebar({ isOpen, currentPath = '/', onLinkClick }) {
+export function Sidebar({ isOpen, currentPath, onLinkClick }) {
   return (
     <aside className={cn(
       "fixed inset-y-0 left-0 z-40 w-64 bg-[var(--sidebar)] text-[var(--sidebar-foreground)] border-r border-[var(--sidebar-border)] transform transition-transform duration-200 ease-in-out",
@@ -23,8 +22,8 @@ export function Sidebar({ isOpen, currentPath = '/', onLinkClick }) {
         <nav className="flex-1 px-4 py-6 space-y-2">
           {navigation.map((item) => {
             const Icon = item.icon;
-            const isActive = currentPath === item.href;
-            
+            const isActive = currentPath === item.href || (currentPath === '' && item.href === '/');
+
             return (
               <Button
                 key={item.name}
@@ -34,10 +33,10 @@ export function Sidebar({ isOpen, currentPath = '/', onLinkClick }) {
                   isActive && "bg-primary text-primary-foreground"
                 )}
                 asChild
-                onClick={onLinkClick} // Usando a função no clique
+                onClick={onLinkClick}
               >
                 <a href={item.href}>
-                  <Icon className="h-5 w-5" />
+                  <Icon className={cn("h-5 w-5", isActive ? "text-white" : "text-gray-500")} />
                   {item.name}
                 </a>
               </Button>
@@ -47,8 +46,8 @@ export function Sidebar({ isOpen, currentPath = '/', onLinkClick }) {
 
         <div className="p-4 border-t border-border mt-auto">
           <div className="text-xs text-muted-foreground text-center">
-            <p>StrokeCare v1.0</p>
-            <p>Sistema Médico</p>
+            <p className="font-semibold text-gray-500">StrokeCare v1.0</p>
+            <p className="text-gray-400">Sistema Médico</p>
           </div>
         </div>
       </div>

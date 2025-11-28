@@ -17,7 +17,6 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState('dashboard');
 
-  // 1. Efeito para verificar o token no carregamento inicial
   useEffect(() => {
     const checkAuth = async () => {
       const token = localStorage.getItem('authToken');
@@ -36,7 +35,6 @@ function App() {
     checkAuth();
   }, []);
 
-  // 2. Lógica de roteamento, agora só executa se autenticado
   useEffect(() => {
     if (!isAuthenticated) return; 
 
@@ -131,19 +129,16 @@ function App() {
     }
   };
 
-  // Enquanto verifica o token, mostre um loader
   if (isLoading) {
     return <div className="min-h-screen flex items-center justify-center">Carregando...</div>;
   }
 
-  // Se não estiver autenticado, mostre a página de login/registro
   if (!isAuthenticated) {
     return <AuthPage onLoginSuccess={handleLoginSuccess} />;
   }
 
-  // Se estiver autenticado, mostre o layout principal da aplicação
   return (
-    <Layout onLogout={handleLogout} user={user}>
+    <Layout onLogout={handleLogout} user={user} currentPath={window.location.pathname}>
       {renderCurrentPage()}
     </Layout>
   );
