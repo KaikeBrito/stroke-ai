@@ -2,26 +2,13 @@ import { useState, useEffect } from 'react';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
-export function Layout({ children, onLogout, user }) {
+export function Layout({ children, onLogout, user, currentPath }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [currentPath, setCurrentPath] = useState('/');
-
-  useEffect(() => {
-    const updatePath = () => setCurrentPath(window.location.pathname);
-    window.addEventListener('popstate', updatePath);
-    window.addEventListener('locationchange', updatePath);
-    updatePath();
-    return () => {
-      window.removeEventListener('popstate', updatePath);
-      window.removeEventListener('locationchange', updatePath);
-    };
-  }, []);
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  // Nova função para fechar o sidebar, será passada como prop
   const closeSidebar = () => {
     setIsSidebarOpen(false);
   };
@@ -50,7 +37,7 @@ export function Layout({ children, onLogout, user }) {
         <Sidebar 
           isOpen={isSidebarOpen} 
           currentPath={currentPath} 
-          onLinkClick={closeSidebar} // Passando a função
+          onLinkClick={closeSidebar}
         />
         
         {/* Overlay para mobile */}
