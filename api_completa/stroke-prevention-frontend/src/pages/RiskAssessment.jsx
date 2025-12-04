@@ -158,13 +158,6 @@ export function RiskAssessment() {
     return 'text-green-600';
   };
 
-  const getRiskBadgeStatus = (risk) => {
-    if (risk === 'Alto Risco') {
-      return 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300';
-    }
-    return 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
-  };
-
   return (
     <div className="space-y-8">
       {/* Cabeçalho */}
@@ -323,8 +316,8 @@ export function RiskAssessment() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="text-center">
-                    <StatusBadge status={getRiskBadgeStatus(result.stroke_risk)}>
-                      {result.stroke_risk}
+                    <StatusBadge status={result.stroke_risk === 'Alto Risco' ? 'error' : 'success'}>
+                      {result.stroke_risk === 'Alto Risco' ? 'Alto Risco' : 'Baixo Risco'}
                     </StatusBadge>
                     <div className={`text-3xl font-bold mt-2 ${getRiskColor(result.stroke_probability)}`}>
                       {(result.stroke_probability * 100).toFixed(1)}%
