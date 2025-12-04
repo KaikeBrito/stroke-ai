@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiService } from '../services/apiService'; // Certifique-se que o caminho está correto
-import { Lock, UserPlus, Mail, User, LogIn, AlertCircle, LoaderCircle, CheckCircle } from 'lucide-react';
+import { Lock, UserPlus, Mail, User, LogIn, AlertCircle, LoaderCircle, CheckCircle, Eye, EyeOff } from 'lucide-react';
 
 // --- HELPER COMPONENT ---
 const InputIcon = ({ children }) => (
@@ -9,6 +9,42 @@ const InputIcon = ({ children }) => (
   </div>
 );
 
+// --- PASSWORD INPUT COMPONENT (NOVO) ---
+// Este componente gerencia a visibilidade da senha internamente
+const PasswordInput = ({ id, name, value, onChange, placeholder, disabled, required = true }) => {
+  const [showPassword, setShowPassword] = useState(false);
+
+  return (
+    <div className="relative">
+      <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
+      
+      <input
+        id={id}
+        name={name}
+        type={showPassword ? "text" : "password"} 
+        required={required}
+        disabled={disabled}
+        className="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white transition-colors"
+        placeholder={placeholder}
+        value={value}
+        onChange={onChange}
+      />
+      
+      <button
+        type="button" // Importante para não submeter o formulário ao clicar
+        onClick={() => setShowPassword(!showPassword)}
+        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 focus:outline-none cursor-pointer"
+        tabIndex="-1" 
+      >
+        {showPassword ? (
+          <EyeOff className="h-5 w-5" />
+        ) : (
+          <Eye className="h-5 w-5" />
+        )}
+      </button>
+    </div>
+  );
+};
 
 // --- LOGIN FORM COMPONENT ---
 function LoginForm({ onSwitchToRegister, onSwitchToForgotPassword, onLoginSuccess }) {
@@ -44,10 +80,17 @@ function LoginForm({ onSwitchToRegister, onSwitchToForgotPassword, onLoginSucces
           <InputIcon><User className="h-5 w-5 text-gray-400" /></InputIcon>
           <input id="username-login" name="username" type="text" required className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Nome de usuário" value={formData.username} onChange={handleChange} />
         </div>
-        <div className="relative">
-          <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-          <input id="password-login" name="password" type="password" required className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" placeholder="Senha" value={formData.password} onChange={handleChange} />
-        </div>
+        
+        {/* INPUT DE SENHA COM VISUALIZAÇÃO */}
+        <PasswordInput 
+          id="password-login"
+          name="password"
+          placeholder="Senha"
+          value={formData.password}
+          onChange={handleChange}
+          disabled={isLoading}
+        />
+
         {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
         <div>
           <button type="submit" disabled={isLoading} className="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-blue-400 disabled:cursor-not-allowed">
@@ -131,10 +174,16 @@ function RegisterForm({ onSwitchToLogin }) {
             <InputIcon><Mail className="h-5 w-5 text-gray-400" /></InputIcon>
             <input name="email" type="email" required placeholder="Endereço de e-mail" value={formData.email} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
           </div>
-          <div className="relative">
-            <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-            <input name="password" type="password" required placeholder="Senha" value={formData.password} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-          </div>
+          
+          {/* INPUT DE SENHA COM VISUALIZAÇÃO */}
+          <PasswordInput 
+            name="password"
+            placeholder="Senha"
+            value={formData.password}
+            onChange={handleChange}
+            disabled={isLoading}
+          />
+
           {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
           {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
           <div>
@@ -240,14 +289,25 @@ function ResetPasswordForm({ token, onSwitchToLogin }) {
         <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Definir Nova Senha</h2>
         <p className="text-gray-500 dark:text-gray-400 mt-2">Crie uma nova senha forte para sua conta.</p>
         <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-          <div className="relative">
-              <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-              <input name="newPassword" type="password" required placeholder="Nova Senha" value={formData.newPassword} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-          </div>
-          <div className="relative">
-              <InputIcon><Lock className="h-5 w-5 text-gray-400" /></InputIcon>
-              <input name="confirmPassword" type="password" required placeholder="Confirme a Nova Senha" value={formData.confirmPassword} onChange={handleChange} className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white" />
-          </div>
+          
+          {/* INPUT DE NOVA SENHA */}
+          <PasswordInput 
+            name="newPassword"
+            placeholder="Nova Senha"
+            value={formData.newPassword}
+            onChange={handleChange}
+            disabled={isLoading}
+          />
+          
+          {/* INPUT DE CONFIRMAÇÃO DE SENHA */}
+          <PasswordInput 
+            name="confirmPassword"
+            placeholder="Confirme a Nova Senha"
+            value={formData.confirmPassword}
+            onChange={handleChange}
+            disabled={isLoading}
+          />
+
           {error && <div className="flex items-center text-red-500 text-sm font-medium"><AlertCircle className="h-4 w-4 mr-2" /> {error}</div>}
           {success && <div className="flex items-center text-green-500 text-sm font-medium"><CheckCircle className="h-4 w-4 mr-2" /> {success}</div>}
           <div>
