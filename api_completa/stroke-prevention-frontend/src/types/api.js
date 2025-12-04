@@ -57,7 +57,7 @@ export const HealthStatus = {
 export const GENDER_OPTIONS = [
   { value: 'male', label: 'Masculino' },
   { value: 'female', label: 'Feminino' },
-  { value: 'other', label: 'Outro' }
+  //{ value: 'other', label: 'Outro' }
 ];
 
 export const WORK_TYPE_OPTIONS = [
