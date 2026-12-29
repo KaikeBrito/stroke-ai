@@ -1,6 +1,6 @@
 # StrokeCare - Sistema de Prevenção e Detecção de AVC
 
-Um sistema moderno e responsivo para prevenção e detecção de AVC (Acidente Vascular Cerebral) desenvolvido com React.js e TypeScript, integrado com uma API FastAPI para análise de dados clínicos e imagens de tomografia cerebral.
+Um sistema moderno e responsivo para prevenção e detecção de AVC (Acidente Vascular Cerebral) desenvolvido com React.js e JavaScript, integrado com uma API FastAPI para análise de dados clínicos e imagens de tomografia cerebral.
 
 ## 🚀 Funcionalidades
 
@@ -27,7 +27,7 @@ Um sistema moderno e responsivo para prevenção e detecção de AVC (Acidente V
 ## 🛠️ Tecnologias Utilizadas
 
 - **React.js 18** - Framework frontend
-- **TypeScript** - Tipagem estática (configurado como JavaScript)
+- **JavaScript (JSX)** - Linguagem
 - **Vite** - Build tool e dev server
 - **Tailwind CSS** - Framework de estilização
 - **shadcn/ui** - Componentes de UI modernos

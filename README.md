@@ -6,17 +6,21 @@
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-336791.svg?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Container-Docker-2496ED.svg?logo=docker)](https://www.docker.com/)
 
+[![Licença MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-555555.svg)](LICENSE)
+
+> ⚠️ **Projeto acadêmico.** Não é um dispositivo médico, não foi validado clinicamente e não deve ser usado para diagnóstico ou decisão sobre pacientes.
+
 ---
 
 ## 🌟 Visão Geral
 
-A **Stroke AI Platform** é uma solução de software full-stack de ponta a ponta, projetada como um sistema de apoio à decisão clínica para neurologistas e profissionais de saúde no combate ao Acidente Vascular Cerebral (AVC). A plataforma opera em duas frentes complementares e cruciais:
+A **Stroke AI Platform** é uma aplicação full-stack que estuda o apoio à decisão clínica em Acidente Vascular Cerebral (AVC). Ela opera em duas frentes:
 
-1.  **Prevenção (Machine Learning):** Utiliza um modelo XGBoost para analisar dados clínicos e demográficos, identificando pacientes com alta propensão a sofrer um AVC. O foco é permitir uma atuação médica proativa, baseada em fatores de risco quantificáveis e interpretáveis através da análise SHAP.
+1.  **Prevenção (Machine Learning):** Utiliza um modelo XGBoost para analisar dados clínicos e demográficos para estimar o risco de AVC e mostra os fatores que mais pesaram, com SHAP.
 
-2.  **Detecção (Deep Learning):** Emprega uma Rede Neural Convolucional (baseada em EfficientNet) para analisar imagens de Tomografia Computadorizada (TC) do cérebro, visando um diagnóstico rápido e preciso de AVC hemorrágico e isquêmico.
+2.  **Detecção (Deep Learning):** Emprega uma Rede Neural Convolucional (baseada em EfficientNet) para analisar imagens de Tomografia Computadorizada (TC) do cérebro e classifica em normal, isquêmico ou hemorrágico.
 
-A aplicação integra um frontend moderno em **React** com uma API de alta performance em **FastAPI**, um banco de dados relacional **PostgreSQL** para gerenciamento de usuários e histórico, e está totalmente conteinerizada com **Docker** para garantir portabilidade e escalabilidade em nuvem.
+A aplicação integra um frontend em **React**, uma API em **FastAPI**, um banco **PostgreSQL** para usuários e histórico, e pode ser executada com **Docker Compose**.
 
 ## ✨ Funcionalidades Principais
 
@@ -43,7 +47,6 @@ A aplicação integra um frontend moderno em **React** com uma API de alta perfo
 | **Autenticação** | JWT, Passlib, python-jose | Sistema de login seguro baseado em tokens. |
 | **Geração de PDF** | xhtml2pdf, Jinja2 | Criação de relatórios dinâmicos em PDF a partir de templates HTML. |
 | **Conteinerização**| Docker | Empacotamento da aplicação para deploy consistente e escalável. |
-| **Hospedagem** | Railway (ou outra plataforma PaaS) | Ambiente de produção na nuvem. |
 
 ## 🏗️ Arquitetura Geral do Sistema
 ![Diagrama da Arquitetura Geral do Sistema](imagens_arquiteturais/ArquiteturaTCC.png)
@@ -53,57 +56,49 @@ A aplicação integra um frontend moderno em **React** com uma API de alta perfo
 
 ## 🚀 Como Executar Localmente
 
-### Pré-requisitos
-* Python 3.11+
-* Node.js e pnpm (ou npm/yarn)
-* PostgreSQL instalado e rodando
-* Docker Desktop (opcional, para rodar via contêiner)
+```bash
+git clone https://github.com/KaikeBrito/stroke-ai.git
+cd stroke-ai
+cp .env.example .env   # preencha os valores
+```
 
-### Configuração do Ambiente
-1.  **Clone o repositório:**
-    ```bash
-    git clone [https://github.com/seu-usuario/seu-repositorio.git](https://github.com/seu-usuario/seu-repositorio.git)
-    cd seu-repositorio
-    ```
-2.  **Backend (Python):**
-    * Navegue até a pasta da API (ex: `api_completa/stroke_api/`).
-    * Crie um arquivo `.env` na raiz do projeto (fora da pasta `src`) e configure as variáveis de ambiente (`DATABASE_URL`, `SECRET_KEY`).
-    * Crie e ative um ambiente virtual:
-        ```bash
-        python -m venv venv
-        # Windows
-        .\\venv\\Scripts\\activate
-        # macOS/Linux
-        # source venv/bin/activate
-        ```
-    * Instale as dependências:
-        ```bash
-        pip install -r requirements.txt
-        ```
-    * Crie as tabelas no banco de dados (execute uma única vez):
-        ```bash
-        python create_tables.py
-        ```
+### Com Docker
 
-3.  **Frontend (React):**
-    * Navegue até a pasta do frontend (ex: `api_completa/stroke-prevention-frontend/`).
-    * Instale as dependências:
-        ```bash
-        npm install
-        ```
+```bash
+docker compose up --build
+```
 
-### Execução em Modo de Desenvolvimento
-1.  **Inicie o Backend:**
-    * Na pasta raiz do projeto, execute o comando (ajuste o caminho se necessário):
-        ```bash
-        uvicorn api_completa.stroke_api.src.api.main:app --host 0.0.0.0 --port 8000 --reload
-        ```
-2.  **Inicie o Frontend:**
-    * Na pasta do frontend, execute:
-        ```bash
-        npm run dev
-        ```
-    * A aplicação estará disponível em `http://localhost:5173`.
+Frontend em `http://localhost:5173` e API em `http://localhost:8000` (documentação em `/docs`).
 
+### Sem Docker
 
-Desenvolvido com ❤️ por **Kaike Brito Leitao** como Trabalho de Conclusão de Curso em Ciência da Computação.
+Requer Python 3.11, Node.js 20, pnpm e PostgreSQL. Defina `DATABASE_URL` e `SECRET_KEY`.
+
+```bash
+# API
+cd api_completa/stroke_api
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cd src/api
+python create_tables.py   # apenas na primeira vez
+uvicorn main:app --reload --port 8000
+
+# Frontend (em outro terminal, a partir da raiz)
+cd api_completa/stroke-prevention-frontend
+pnpm install
+pnpm run dev
+```
+
+## 📂 Dados e modelos
+
+- **Os conjuntos de dados não estão neste repositório** (tabelas clínicas e imagens de tomografia). Os notebooks estão aqui como registro da modelagem, sem as saídas, e não executam sem os dados.
+- Os modelos treinados usados pela API estão em `api_completa/stroke_api/src/api/models/`.
+- Arquivos `.pkl` executam código ao serem carregados. Use apenas os deste repositório ou de fonte em que você confie.
+
+## 📄 Licença
+
+O código é distribuído sob a [licença MIT](LICENSE).
+
+---
+
+Desenvolvido por **Kaike Brito Leitão** como Trabalho de Conclusão de Curso em Ciência da Computação.
